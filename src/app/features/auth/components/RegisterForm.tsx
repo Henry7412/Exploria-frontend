@@ -18,7 +18,7 @@ function getErrorMessage(err: unknown): string {
   return "Ocurrió un error.";
 }
 
-export default function RegisterForm({ onOpenLogin, onClose }: Props) {
+export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }: Props) {
   const router = useRouter();
 
   const [form, setForm] = useState<RegisterPayload>({
@@ -68,7 +68,7 @@ export default function RegisterForm({ onOpenLogin, onClose }: Props) {
       setForm({ names: "", lastNames: "", emailOrPhone: "", password: "" });
 
       onClose?.(); // ✅ cerrar modal si se pasó
-      setTimeout(() => router.push("/"), 800); // ✅ redirige al landing
+      setTimeout(() => router.push(redirectTo), 800); // ✅ redirige al destino configurado
     } catch (err: unknown) {
       setError(getErrorMessage(err));
     } finally {

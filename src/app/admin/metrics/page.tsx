@@ -67,10 +67,15 @@ export default function AdminMetricsPage() {
   // ✅ Ajusta el key si tu token se guarda con otro nombre
   const token = useMemo(() => {
     if (typeof window === "undefined") return "";
-    return localStorage.getItem("token") ?? "";
+    return localStorage.getItem("accessToken") ?? "";
   }, []);
 
   const fetchSummary = async () => {
+    if (!token) {
+      setError("Debes iniciar sesión para ver las métricas.");
+      setSummary(null);
+      return;
+    }
     setLoading(true);
     setError("");
 

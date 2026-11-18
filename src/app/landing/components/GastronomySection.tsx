@@ -146,7 +146,7 @@ export default function GastronomySection() {
             {/* Imágenes superpuestas responsive */}
             <div className="relative w-full max-w-[520px] mx-auto h-[260px] sm:h-[320px]">
               {/* Fondo (CAUSA) */}
-              <div className="absolute top-0 right-0 w-[88%] h-[78%] rounded-[22px] overflow-hiddens shadow-[0_5px_45px_rgba(0,0,0,0.15)] overflow-hidden">
+              <div className="absolute top-0 right-0 w-[88%] h-[78%] rounded-[22px] shadow-[0_5px_45px_rgba(0,0,0,0.15)] overflow-hidden">
                 <Image
                   src="/assets/Gastronomia/causa.jpg"
                   alt="Causa limeña gourmet"
@@ -159,7 +159,7 @@ export default function GastronomySection() {
               <div className="absolute bottom-0 left-0 bg-white rounded-[26px] shadow-[0_8px_25px_rgba(0,0,0,0.1)] p-[6px] w-[78%]">
                 <div className="relative w-full h-[180px] sm:h-[220px] overflow-hidden rounded-[20px]">
                   <Image
-                    src="/assets/Gastronomia/anticucho.jpg"
+                    src="/assets/Gastronomia/Anticucho.jpg"
                     alt="Anticucho peruano"
                     fill
                     className="object-cover"

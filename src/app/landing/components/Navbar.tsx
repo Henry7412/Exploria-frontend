@@ -70,7 +70,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin }: Props) {
             aria-label="Ir al inicio"
           >
             <Image
-              src="/assets/LogoFooter/logo.svg"
+              src="/assets/LogoFooter/Logo.svg"
               alt="ExplorIA"
               width={110}
               height={40}

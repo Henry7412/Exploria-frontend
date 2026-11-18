@@ -10,7 +10,7 @@ export default function Footer() {
           <div className="max-w-[320px]">
             <div className="flex items-center gap-3 mb-4">
               <Image
-                src="/assets/LogoFooter/logo.svg"
+                src="/assets/LogoFooter/Logo.svg"
                 alt="Push Logo"
                 width={160}
                 height={60}

@@ -52,7 +52,7 @@ export default function RegisterModal({
 
         {/* CONTENIDO */}
         <div className="px-12 py-12">
-          <RegisterForm onOpenLogin={onOpenLogin} />
+          <RegisterForm onOpenLogin={onOpenLogin} onClose={onClose} />
         </div>
       </div>
     </>

@@ -65,6 +65,22 @@ const ACTION_LABELS: Record<string, string> = {
   BUSINESS_TYPICAL_DISHES_TO_TRY: "Platos típicos que debes probar",
 };
 
+function safeExternalUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return safeUuid();
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 function splitParagraphs(text: string): string[] {
   return text
     .split(/\n\s*\n/g)
@@ -138,7 +154,7 @@ function toUiMsg(m: Record<string, unknown>): UiMsg {
       : undefined;
 
   return {
-    id: typeof (m as { _id?: unknown })._id === "string" ? ((m as { _id: string })._id as string) : crypto.randomUUID(),
+    id: typeof (m as { _id?: unknown })._id === "string" ? ((m as { _id: string })._id as string) : safeUuid(),
     role: ((m as { role?: unknown }).role as ChatRole) ?? "model",
     text,
     createdAt,
@@ -233,7 +249,7 @@ export default function ChatbotButton(props: Props) {
         setMessages((prev) => [
           ...prev,
           {
-            id: crypto.randomUUID(),
+            id: safeUuid(),
             role: "system",
             text: e instanceof Error ? e.message : "Error al iniciar el chat.",
           },
@@ -249,7 +265,7 @@ export default function ChatbotButton(props: Props) {
     if (!value || loading) return;
     if (!chatId) return;
 
-    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", text: value }]);
+    setMessages((prev) => [...prev, { id: safeUuid(), role: "user", text: value }]);
     setInput("");
 
     try {
@@ -260,7 +276,7 @@ export default function ChatbotButton(props: Props) {
       setMessages((prev) => [
         ...prev,
         {
-          id: crypto.randomUUID(),
+          id: safeUuid(),
           role: "system",
           text: e instanceof Error ? e.message : "No se pudo enviar el mensaje.",
         },
@@ -275,7 +291,7 @@ export default function ChatbotButton(props: Props) {
       if (!chatId || loading) return;
 
       const human = ACTION_LABELS[action] ?? action;
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", text: human }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "user", text: human }]);
 
       try {
         setLoading(true);
@@ -285,7 +301,7 @@ export default function ChatbotButton(props: Props) {
         setMessages((prev) => [
           ...prev,
           {
-            id: crypto.randomUUID(),
+            id: safeUuid(),
             role: "system",
             text: e instanceof Error ? e.message : "No se pudo generar la recomendación.",
           },
@@ -313,7 +329,7 @@ export default function ChatbotButton(props: Props) {
       setMessages((prev) => [
         ...prev,
         {
-          id: crypto.randomUUID(),
+          id: safeUuid(),
           role: "system",
           text: e instanceof Error ? e.message : "No se pudo crear un nuevo chat.",
         },
@@ -329,13 +345,13 @@ export default function ChatbotButton(props: Props) {
     if (!isLoggedIn()) {
       setMessages((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: "system", text: "🔒 Para enviar imágenes debes iniciar sesión." },
+        { id: safeUuid(), role: "system", text: "🔒 Para enviar imágenes debes iniciar sesión." },
       ]);
       return;
     }
 
     if (!chatId) {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "Aún no se inició el chat." }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "Aún no se inició el chat." }]);
       return;
     }
 
@@ -347,12 +363,12 @@ export default function ChatbotButton(props: Props) {
       if (!chatId || loading) return;
 
       if (!isLoggedIn()) {
-        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "🔒 Inicia sesión para enviar imágenes." }]);
+        setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "🔒 Inicia sesión para enviar imágenes." }]);
         return;
       }
 
       if (!file.type.startsWith("image/")) {
-        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "Solo se permiten imágenes." }]);
+        setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "Solo se permiten imágenes." }]);
         return;
       }
 
@@ -363,7 +379,7 @@ export default function ChatbotButton(props: Props) {
 
       setMessages((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: "user", text: text || "📷 Imagen enviada", imageUrl: previewUrl },
+        { id: safeUuid(), role: "user", text: text || "📷 Imagen enviada", imageUrl: previewUrl },
       ]);
 
       try {
@@ -373,11 +389,10 @@ export default function ChatbotButton(props: Props) {
       } catch (e) {
         setMessages((prev) => [
           ...prev,
-          { id: crypto.randomUUID(), role: "system", text: e instanceof Error ? e.message : "No se pudo enviar la imagen." },
+          { id: safeUuid(), role: "system", text: e instanceof Error ? e.message : "No se pudo enviar la imagen." },
         ]);
       } finally {
         setLoading(false);
-        URL.revokeObjectURL(previewUrl);
       }
     },
     [chatId, deviceId, input, loading]
@@ -387,12 +402,12 @@ export default function ChatbotButton(props: Props) {
     if (loading) return;
 
     if (!isLoggedIn()) {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "🔒 Inicia sesión para usar el micrófono." }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "🔒 Inicia sesión para usar el micrófono." }]);
       return;
     }
 
     if (!chatId) {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "Aún no se inició el chat." }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "Aún no se inició el chat." }]);
       return;
     }
 
@@ -408,17 +423,17 @@ export default function ChatbotButton(props: Props) {
 
         const file = new File([blob], `audio_${Date.now()}.webm`, { type: blob.type || "audio/webm" });
 
-        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "🎤 Procesando audio..." }]);
+        setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "🎤 Procesando audio..." }]);
 
         const { transcript } = await sendAudioMessage(file);
 
         const text = (transcript || "").trim();
         if (!text) {
-          setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "No se detectó voz en el audio." }]);
+          setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "No se detectó voz en el audio." }]);
           return;
         }
 
-        setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", text }]);
+        setMessages((prev) => [...prev, { id: safeUuid(), role: "user", text }]);
 
         const resp = await sendChatMessage(chatId, deviceId, text);
         setMessages((prev) => [...prev, toUiMsg(resp)]);
@@ -426,9 +441,9 @@ export default function ChatbotButton(props: Props) {
       }
 
       await start();
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: "🎙️ Grabando... pulsa el micrófono otra vez para enviar." }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: "🎙️ Grabando... pulsa el micrófono otra vez para enviar." }]);
     } catch (e) {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "system", text: e instanceof Error ? e.message : "No se pudo usar el micrófono." }]);
+      setMessages((prev) => [...prev, { id: safeUuid(), role: "system", text: e instanceof Error ? e.message : "No se pudo usar el micrófono." }]);
     } finally {
       setLoading(false);
     }
@@ -462,12 +477,12 @@ export default function ChatbotButton(props: Props) {
       setPrefsOpen(false);
       setMessages((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: "system", text: "✅ Preferencias guardadas." },
+        { id: safeUuid(), role: "system", text: "✅ Preferencias guardadas." },
       ]);
     } catch (e) {
       setMessages((prev) => [
         ...prev,
-        { id: crypto.randomUUID(), role: "system", text: e instanceof Error ? e.message : "No se pudo guardar preferencias." },
+        { id: safeUuid(), role: "system", text: e instanceof Error ? e.message : "No se pudo guardar preferencias." },
       ]);
     } finally {
       setSavingPrefs(false);
@@ -753,8 +768,13 @@ export default function ChatbotButton(props: Props) {
                                   </ul>
                                 )}
 
-                                {r.link && (
-                                  <a href={r.link} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12 }}>
+                                {r.link && safeExternalUrl(r.link) && (
+                                  <a
+                                    href={safeExternalUrl(r.link)!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ display: "inline-block", marginTop: 8, fontSize: 12 }}
+                                  >
                                     Ver más
                                   </a>
                                 )}
