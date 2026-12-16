@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { getErrorMessage } from "@/shared/lib/errors";
@@ -37,6 +38,7 @@ export function useChatbot(
   pendingPrompt?: string | null,
   onPromptConsumed?: () => void
 ) {
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const deviceId = useMemo(() => getOrCreateDeviceId(), []);
   const { recording, start, stop, cancel } = useAudioRecorder();
@@ -131,6 +133,16 @@ export function useChatbot(
 
   const sendAction = useCallback(
     async (action: string) => {
+      if (action === "UPDATE_PREFERENCES") {
+        setPrefsOpen(true);
+        return;
+      }
+
+      if (action === "SIGN_IN") {
+        router.push("/auth/login");
+        return;
+      }
+
       if (!chatId || loading) return;
 
       const human = ACTION_LABELS[action] ?? action;
@@ -146,7 +158,7 @@ export function useChatbot(
         setLoading(false);
       }
     },
-    [chatId, deviceId, loading, appendSystemMessage]
+    [chatId, deviceId, loading, appendSystemMessage, router]
   );
 
   const handleNewChat = useCallback(async () => {

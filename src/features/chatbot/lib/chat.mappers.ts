@@ -1,3 +1,4 @@
+import { SYSTEM_MESSAGE_LABELS } from "@/features/chatbot/constants/chat.actions";
 import type { ChatRole, Recommendation, UiChatMessage } from "@/features/chatbot/types/chat.types";
 
 export function safeExternalUrl(url: string): string | null {
@@ -94,10 +95,12 @@ export function toUiMsg(raw: unknown): UiChatMessage {
         ? m.createdAt.toISOString()
         : undefined;
 
+  const normalizedText = SYSTEM_MESSAGE_LABELS[text.trim()] ?? text;
+
   return {
     id: typeof m._id === "string" ? m._id : safeUuid(),
     role: (m.role as ChatRole) ?? "model",
-    text,
+    text: normalizedText,
     createdAt,
     actions,
     imageUrl,

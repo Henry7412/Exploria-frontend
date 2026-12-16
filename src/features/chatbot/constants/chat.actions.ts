@@ -25,6 +25,26 @@ export const ACTION_LABELS: Record<string, string> = {
   BUSINESS_COFFEE_SHOPS_WITH_VIEW: "Cafés con buena vista",
   BUSINESS_BEST_PLACES_TO_EAT: "Dónde comer bien",
   BUSINESS_TYPICAL_DISHES_TO_TRY: "Platos típicos que debes probar",
+  UPDATE_PREFERENCES: "Actualizar preferencias",
+  SIGN_IN: "Iniciar sesión",
+  IDEATION: "Explorar ideas",
+};
+
+export const SYSTEM_MESSAGE_LABELS: Record<string, string> = {
+  FREE_QUESTIONS_EXCEEDED:
+    "Has agotado tus preguntas gratuitas. Actualiza tu plan o compra créditos para continuar usando el chatbot.",
+  USER_NOT_REGISTERED:
+    "No tienes una cuenta activa. Por favor, regístrate para usar el chatbot.",
+  CREDITS_SOLD_OUT:
+    "No tienes créditos suficientes. Compra créditos o renueva tu suscripción para continuar usando el chatbot.",
+  MESSAGE_BLOCKED_FOR_TOXICITY: "Mensaje bloqueado por contenido inapropiado.",
+  MESSAGE_TOO_LONG: "Mensaje demasiado largo. Usa menos de 1000 caracteres.",
+  NO_INFORMATION_AVAILABLE:
+    "Lo sentimos, no tenemos información disponible para este tipo de contenido en este momento.",
+  NO_RECOMMENDATIONS_FOUND:
+    "No se encontraron recomendaciones en este momento. Intenta de nuevo o actualiza tus preferencias.",
+  RECOMMENDATION_GENERATION_FAILED:
+    "Ocurrió un problema al generar recomendaciones. Por favor, intenta nuevamente en unos segundos.",
 };
 
 export const WELCOME_MESSAGE: UiChatMessage = {
