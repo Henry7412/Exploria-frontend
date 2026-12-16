@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { type ClipboardEvent, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { useChatbot } from "@/features/chatbot/hooks/useChatbot";
@@ -45,6 +45,47 @@ export default function ChatbotWidget({
   const handlePickImage = () => {
     if (chat.validateImagePick()) {
       fileInputRef.current?.click();
+    }
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
+    const clipboard = e.clipboardData;
+    if (!clipboard) return;
+
+    let pastedImage: File | null = null;
+
+    if (clipboard.items) {
+      for (const item of Array.from(clipboard.items)) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          pastedImage = item.getAsFile();
+          if (pastedImage) break;
+        }
+      }
+    }
+
+    if (!pastedImage && clipboard.files) {
+      for (const file of Array.from(clipboard.files)) {
+        if (file.type.startsWith("image/")) {
+          pastedImage = file;
+          break;
+        }
+      }
+    }
+
+    if (!pastedImage) return;
+
+    e.preventDefault();
+
+    const ext = pastedImage.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+    const normalizedFile =
+      pastedImage.name && pastedImage.name.trim()
+        ? pastedImage
+        : new File([pastedImage], `imagen-pegada.${ext}`, {
+            type: pastedImage.type || "image/png",
+          });
+
+    if (chat.handleSelectImage(normalizedFile)) {
+      requestAnimationFrame(() => textInputRef.current?.focus());
     }
   };
 
@@ -108,6 +149,7 @@ export default function ChatbotWidget({
       <AnimatePresence>
         {open && (
           <motion.div
+            onPaste={handlePaste}
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}

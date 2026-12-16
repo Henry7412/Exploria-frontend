@@ -86,6 +86,18 @@ export function toUiMsg(raw: unknown): UiChatMessage {
     if (!recommendations && Array.isArray(vObj.recommendations)) {
       recommendations = vObj.recommendations as Recommendation[];
     }
+  } else if (typeof m.text === "string") {
+    text = m.text;
+  }
+
+  if (!imageUrl && m.image && typeof m.image === "object") {
+    const rootImg = m.image as Record<string, unknown>;
+    imageUrl =
+      typeof rootImg.fullUrl === "string"
+        ? rootImg.fullUrl
+        : typeof rootImg.url === "string"
+          ? rootImg.url
+          : undefined;
   }
 
   const createdAt =

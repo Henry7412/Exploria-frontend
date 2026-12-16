@@ -19,30 +19,39 @@ export default function ChatMessageBubble({ message, onSelectAction }: ChatMessa
   const actionsToRender = message.actions ?? [];
 
   if (isUser) {
+    const hasText = Boolean(message.text.trim());
     return (
       <div style={{ marginBottom: 26 }}>
         <div style={{ display: "flex", justifyContent: "flex-end", flexDirection: "column" }}>
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <div
-              style={{
-                maxWidth: "62%",
-                padding: "10px 16px",
-                borderRadius: 999,
-                background: "#ECEDEF",
-                color: "#111",
-                fontSize: 13,
-                lineHeight: 1.6,
-                boxShadow: "0 8px 20px rgba(0,0,0,0.06)",
-                whiteSpace: "pre-wrap",
-                wordBreak: "break-word",
-              }}
-            >
-              {message.text}
+          {hasText && (
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <div
+                style={{
+                  maxWidth: "62%",
+                  padding: "10px 16px",
+                  borderRadius: 999,
+                  background: "#ECEDEF",
+                  color: "#111",
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  boxShadow: "0 8px 20px rgba(0,0,0,0.06)",
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                }}
+              >
+                {message.text}
+              </div>
             </div>
-          </div>
+          )}
 
           {message.imageUrl && (
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                marginTop: hasText ? 10 : 0,
+              }}
+            >
               <div
                 style={{
                   maxWidth: "62%",

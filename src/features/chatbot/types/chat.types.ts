@@ -12,17 +12,19 @@ export type Recommendation = {
   external?: boolean;
 };
 
+export type ChatMessageImage = {
+  url?: string;
+  fullUrl?: string;
+  key?: string;
+  mimeType?: string;
+  size?: number;
+};
+
 export type ChatMessageValue =
   | string
   | {
       text?: string;
-      image?: {
-        url?: string;
-        fullUrl?: string;
-        key?: string;
-        mimeType?: string;
-        size?: number;
-      };
+      image?: ChatMessageImage;
       value?: string;
       actions?: string[];
       recommendations?: Recommendation[];
@@ -32,7 +34,9 @@ export type ChatMessage = {
   _id: string;
   createdAt: string;
   role: ChatRole;
-  value: ChatMessageValue;
+  value?: ChatMessageValue;
+  text?: string;
+  image?: ChatMessageImage;
   actions?: string[];
   recommendations?: Recommendation[];
 };
