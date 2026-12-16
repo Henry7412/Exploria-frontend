@@ -47,6 +47,11 @@ export type UiChatMessage = {
   recommendations?: Recommendation[];
 };
 
+export type PendingChatImage = {
+  file: File;
+  previewUrl: string;
+};
+
 export type ChatHistoryResponse = {
   items: ChatMessage[];
   pagination: Pagination;

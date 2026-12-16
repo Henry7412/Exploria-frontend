@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { getOrCreateDeviceId } from "@/shared/lib/storage";
@@ -21,8 +21,20 @@ import {
   WELCOME_MESSAGE,
 } from "@/features/chatbot/constants/chat.actions";
 import { safeUuid, toUiMsg } from "@/features/chatbot/lib/chat.mappers";
-import type { ChatPreferencesForm, UiChatMessage } from "@/features/chatbot/types/chat.types";
+import type {
+  ChatPreferencesForm,
+  PendingChatImage,
+  UiChatMessage,
+} from "@/features/chatbot/types/chat.types";
 import { useAudioRecorder } from "./useAudioRecorder";
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const INITIAL_PREFS: ChatPreferencesForm = {
   jobTitle: "",
@@ -45,9 +57,27 @@ export function useChatbot(
 
   const [chatId, setChatId] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [pendingImage, setPendingImage] = useState<PendingChatImage | null>(null);
   const [initializing, setInitializing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<UiChatMessage[]>([WELCOME_MESSAGE]);
+
+  const pendingImageRef = useRef<PendingChatImage | null>(null);
+  const sentPreviewUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    pendingImageRef.current = pendingImage;
+  }, [pendingImage]);
+
+  useEffect(() => {
+    const sentUrls = sentPreviewUrlsRef.current;
+    return () => {
+      if (pendingImageRef.current) {
+        URL.revokeObjectURL(pendingImageRef.current.previewUrl);
+      }
+      sentUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -115,12 +145,58 @@ export function useChatbot(
     [chatId, deviceId, loading, appendSystemMessage]
   );
 
+  const clearPendingImage = useCallback(() => {
+    setPendingImage((prev) => {
+      if (prev) URL.revokeObjectURL(prev.previewUrl);
+      return null;
+    });
+  }, []);
+
   const sendText = useCallback(async () => {
     const value = input.trim();
-    if (!value || loading || !chatId) return;
+    const imageToSend = pendingImage;
+    if ((!value && !imageToSend) || loading || !chatId) return;
+
+    if (imageToSend) {
+      if (!isAuthenticated) {
+        appendSystemMessage("🔒 Inicia sesión para enviar imágenes.");
+        return;
+      }
+
+      setInput("");
+      setPendingImage(null);
+      sentPreviewUrlsRef.current.push(imageToSend.previewUrl);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: safeUuid(),
+          role: "user",
+          text: value || "📷 Imagen enviada",
+          imageUrl: imageToSend.previewUrl,
+        },
+      ]);
+
+      try {
+        setLoading(true);
+        const resp = await sendChatMessageMultipart(
+          chatId,
+          deviceId,
+          value || undefined,
+          imageToSend.file
+        );
+        setMessages((prev) => [...prev, toUiMsg(resp)]);
+      } catch (e: unknown) {
+        appendSystemMessage(getErrorMessage(e, "No se pudo enviar la imagen."));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     setInput("");
     await sendPrompt(value);
-  }, [chatId, input, loading, sendPrompt]);
+  }, [chatId, deviceId, input, isAuthenticated, loading, pendingImage, sendPrompt, appendSystemMessage]);
 
   useEffect(() => {
     if (!open || !chatId || initializing || loading) return;
@@ -170,13 +246,16 @@ export function useChatbot(
       const newChatId = await newChat(deviceId);
       setChatId(newChatId);
       setInput("");
+      clearPendingImage();
+      sentPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      sentPreviewUrlsRef.current.length = 0;
       setMessages([{ ...WELCOME_MESSAGE, actions: DEFAULT_CHAT_ACTIONS }]);
     } catch (e: unknown) {
       appendSystemMessage(getErrorMessage(e, "No se pudo crear un nuevo chat."));
     } finally {
       setLoading(false);
     }
-  }, [deviceId, loading, recording, cancel, appendSystemMessage]);
+  }, [deviceId, loading, recording, cancel, clearPendingImage, appendSystemMessage]);
 
   const validateImagePick = useCallback((): boolean => {
     if (loading) return false;
@@ -194,40 +273,33 @@ export function useChatbot(
     return true;
   }, [chatId, isAuthenticated, loading, appendSystemMessage]);
 
-  const handleSendImage = useCallback(
-    async (file: File) => {
-      if (!chatId || loading) return;
+  const handleSelectImage = useCallback(
+    (file: File): boolean => {
+      if (!chatId || loading) return false;
 
       if (!isAuthenticated) {
         appendSystemMessage("🔒 Inicia sesión para enviar imágenes.");
-        return;
+        return false;
       }
 
-      if (!file.type.startsWith("image/")) {
-        appendSystemMessage("Solo se permiten imágenes.");
-        return;
+      if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) {
+        appendSystemMessage("Formato no soportado. Usa imágenes JPG, PNG o WEBP.");
+        return false;
       }
 
-      const text = input.trim();
-      setInput("");
+      if (file.size > MAX_IMAGE_BYTES) {
+        appendSystemMessage("La imagen supera el tamaño máximo permitido de 5 MB.");
+        return false;
+      }
 
       const previewUrl = URL.createObjectURL(file);
-      setMessages((prev) => [
-        ...prev,
-        { id: safeUuid(), role: "user", text: text || "📷 Imagen enviada", imageUrl: previewUrl },
-      ]);
-
-      try {
-        setLoading(true);
-        const resp = await sendChatMessageMultipart(chatId, deviceId, text || undefined, file);
-        setMessages((prev) => [...prev, toUiMsg(resp)]);
-      } catch (e: unknown) {
-        appendSystemMessage(getErrorMessage(e, "No se pudo enviar la imagen."));
-      } finally {
-        setLoading(false);
-      }
+      setPendingImage((prev) => {
+        if (prev) URL.revokeObjectURL(prev.previewUrl);
+        return { file, previewUrl };
+      });
+      return true;
     },
-    [chatId, deviceId, input, isAuthenticated, loading, appendSystemMessage]
+    [chatId, isAuthenticated, loading, appendSystemMessage]
   );
 
   const handleMic = useCallback(async () => {
@@ -308,12 +380,13 @@ export function useChatbot(
     }
   }, [chatId, deviceId, isAuthenticated, prefs, prefsUserMode, savingPrefs, appendSystemMessage]);
 
-  const canSendText = Boolean(input.trim()) && !loading && Boolean(chatId);
+  const canSendText = (Boolean(input.trim()) || Boolean(pendingImage)) && !loading && Boolean(chatId);
 
   return {
     chatId,
     input,
     setInput,
+    pendingImage,
     initializing,
     loading,
     messages,
@@ -331,7 +404,8 @@ export function useChatbot(
     sendAction,
     handleNewChat,
     validateImagePick,
-    handleSendImage,
+    handleSelectImage,
+    clearPendingImage,
     handleMic,
     handleSavePreferences,
   };

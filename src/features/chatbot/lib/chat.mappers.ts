@@ -96,11 +96,14 @@ export function toUiMsg(raw: unknown): UiChatMessage {
         : undefined;
 
   const normalizedText = SYSTEM_MESSAGE_LABELS[text.trim()] ?? text;
+  const role = (m.role as ChatRole) ?? "model";
+  const displayText =
+    normalizedText.trim() || (role === "user" && imageUrl ? "📷 Imagen enviada" : normalizedText);
 
   return {
     id: typeof m._id === "string" ? m._id : safeUuid(),
-    role: (m.role as ChatRole) ?? "model",
-    text: normalizedText,
+    role,
+    text: displayText,
     createdAt,
     actions,
     imageUrl,

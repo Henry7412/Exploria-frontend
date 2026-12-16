@@ -39,6 +39,7 @@ export default function ChatbotWidget({
   };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
   const chat = useChatbot(open, pendingPrompt, onPromptConsumed);
 
   const handlePickImage = () => {
@@ -52,13 +53,15 @@ export default function ChatbotWidget({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         style={{ display: "none" }}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (!file) return;
           e.currentTarget.value = "";
-          void chat.handleSendImage(file);
+          if (chat.handleSelectImage(file)) {
+            requestAnimationFrame(() => textInputRef.current?.focus());
+          }
         }}
       />
 
@@ -143,8 +146,12 @@ export default function ChatbotWidget({
             <ChatInputBar
               value={chat.input}
               canSend={chat.canSendText}
+              loading={chat.loading}
+              pendingImage={chat.pendingImage}
+              inputRef={textInputRef}
               onChange={chat.setInput}
               onSend={() => void chat.sendText()}
+              onRemoveImage={chat.clearPendingImage}
             />
           </motion.div>
         )}
