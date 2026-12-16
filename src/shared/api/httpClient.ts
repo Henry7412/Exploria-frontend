@@ -24,18 +24,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function extractBackendMessage(json: unknown): string | null {
-  if (!isRecord(json)) return null;
-
-  if (isRecord(json.data) && typeof json.data.message === "string" && json.data.message.trim()) {
-    return json.data.message;
+function extractMessageField(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) {
+    return value.trim();
   }
 
-  if (typeof json.message === "string" && json.message.trim()) {
-    return json.message;
+  if (Array.isArray(value)) {
+    const first = value.find((item): item is string => typeof item === "string" && item.trim().length > 0);
+    if (first) return first.trim();
   }
 
   return null;
+}
+
+export function extractBackendMessage(json: unknown): string | null {
+  if (!isRecord(json)) return null;
+
+  if (isRecord(json.data)) {
+    const nested = extractMessageField(json.data.message);
+    if (nested) return nested;
+  }
+
+  return extractMessageField(json.message);
 }
 
 /**
