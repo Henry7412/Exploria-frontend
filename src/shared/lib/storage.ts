@@ -7,8 +7,10 @@ const DEVICE_ID_KEY = "deviceId";
 export const AUTH_CHANGED_EVENT = "exploria:auth-changed";
 
 export type StoredUser = {
+  username?: string | null;
   names: string;
   lastNames?: string;
+  role?: "USER" | "ADMIN";
 };
 
 function isBrowser(): boolean {
@@ -79,8 +81,8 @@ export function getStoredUser(): StoredUser | null {
   }
 }
 
-/** Devuelve el instante de expiración (`exp`) del JWT en ms, o null si no se puede leer. */
-export function getJwtExpirationMs(token: string | null | undefined): number | null {
+/** Decodifica el payload del JWT, o null si no es legible. */
+function decodeJwtPayload(token: string | null | undefined): Record<string, unknown> | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -88,11 +90,25 @@ export function getJwtExpirationMs(token: string | null | undefined): number | n
   try {
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
-    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+    return JSON.parse(atob(padded)) as Record<string, unknown>;
   } catch {
     return null;
   }
+}
+
+/** Devuelve el rol presente en el JWT, si existe. */
+export function getJwtRole(token: string | null | undefined): "USER" | "ADMIN" | null {
+  const payload = decodeJwtPayload(token);
+  if (payload?.role === "ADMIN" || payload?.role === "USER") {
+    return payload.role;
+  }
+  return null;
+}
+
+/** Devuelve el instante de expiración (`exp`) del JWT en ms, o null si no se puede leer. */
+export function getJwtExpirationMs(token: string | null | undefined): number | null {
+  const payload = decodeJwtPayload(token);
+  return typeof payload?.exp === "number" ? payload.exp * 1000 : null;
 }
 
 /**

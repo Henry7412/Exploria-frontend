@@ -27,6 +27,7 @@ export const ACTION_LABELS: Record<string, string> = {
   BUSINESS_TYPICAL_DISHES_TO_TRY: "Platos típicos que debes probar",
   UPDATE_PREFERENCES: "Actualizar preferencias",
   SIGN_IN: "Iniciar sesión",
+  VIEW_PLANS: "Ver planes",
   IDEATION: "Explorar ideas",
 };
 
@@ -45,11 +46,12 @@ export const SYSTEM_MESSAGE_LABELS: Record<string, string> = {
     "No se encontraron recomendaciones en este momento. Intenta de nuevo o actualiza tus preferencias.",
   RECOMMENDATION_GENERATION_FAILED:
     "Ocurrió un problema al generar recomendaciones. Por favor, intenta nuevamente en unos segundos.",
+  MEMORY_UPDATED: "Preferencias actualizadas.",
 };
 
 export const WELCOME_MESSAGE: UiChatMessage = {
   id: "welcome",
   role: "model",
-  text: "👋 Hola, ¿en qué te puedo ayudar?",
+  text: "Hola, ¿en qué te puedo ayudar?",
   actions: DEFAULT_CHAT_ACTIONS,
 };

@@ -1,7 +1,8 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Check } from "lucide-react";
 import { ProfessionalViewEnum, VoiceToneEnum } from "@/features/chatbot/constants/chat.enums";
 import { PERSPECTIVE_LABELS, VOICE_TONE_LABELS } from "@/features/chatbot/constants/chat.labels";
 import { toggleInArray } from "@/features/chatbot/lib/chat.mappers";
@@ -32,220 +33,201 @@ export default function ChatPreferencesModal({
   onSave,
   onClose,
 }: ChatPreferencesModalProps) {
-  if (!open) return null;
-
-  const showGuestFields = !(isAuthenticated && prefsUserMode);
-
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 10000,
-        background: "rgba(0,0,0,0.35)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
-      onClick={() => !saving && onClose()}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: 520,
-          maxWidth: "100%",
-          borderRadius: 18,
-          background: "#fff",
-          boxShadow: "0 18px 50px rgba(0,0,0,0.20)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            padding: "14px 16px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ x: "100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "100%" }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="absolute inset-0 z-40 flex flex-col bg-white"
         >
-          <div style={{ fontWeight: 700 }}>Preferencias del chat</div>
-
-          <button
-            type="button"
-            onClick={() => !saving && onClose()}
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 10,
-              border: "none",
-              background: "transparent",
-              cursor: saving ? "not-allowed" : "pointer",
-              opacity: saving ? 0.6 : 1,
-            }}
-            className="hover:bg-black/5 flex items-center justify-center"
-          >
-            <X className="h-5 w-5 text-black/70" />
-          </button>
-        </div>
-
-        <div style={{ height: 1, background: "#E5E7EB" }} />
-
-        <div style={{ padding: 16, display: "grid", gap: 12 }}>
-          {isAuthenticated && (
-            <label style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 13 }}>
-              <input
-                type="checkbox"
-                checked={prefsUserMode}
-                onChange={(e) => onChangeUserMode(e.target.checked)}
-              />
-              Guardar en mi perfil (para próximas sesiones)
-            </label>
-          )}
-
-          {showGuestFields && (
-            <>
-              <input
-                placeholder="Profesión / Rol (ej: estudiante, turista, fotógrafo...)"
-                value={prefs.jobTitle}
-                onChange={(e) => onChangePrefs((p) => ({ ...p, jobTitle: e.target.value }))}
-                style={{
-                  height: 42,
-                  borderRadius: 12,
-                  border: "1px solid #E5E7EB",
-                  padding: "0 12px",
-                  fontSize: 13,
-                }}
-              />
-              <input
-                placeholder="Comidas favoritas (ej: ceviche, lomo saltado...)"
-                value={prefs.favoriteFoods}
-                onChange={(e) => onChangePrefs((p) => ({ ...p, favoriteFoods: e.target.value }))}
-                style={{
-                  height: 42,
-                  borderRadius: 12,
-                  border: "1px solid #E5E7EB",
-                  padding: "0 12px",
-                  fontSize: 13,
-                }}
-              />
-              <input
-                placeholder="Consideraciones médicas (opcional)"
-                value={prefs.medicalConsiderations}
-                onChange={(e) =>
-                  onChangePrefs((p) => ({ ...p, medicalConsiderations: e.target.value }))
-                }
-                style={{
-                  height: 42,
-                  borderRadius: 12,
-                  border: "1px solid #E5E7EB",
-                  padding: "0 12px",
-                  fontSize: 13,
-                }}
-              />
-              <input
-                placeholder="Dato curioso (opcional)"
-                value={prefs.funFact}
-                onChange={(e) => onChangePrefs((p) => ({ ...p, funFact: e.target.value }))}
-                style={{
-                  height: 42,
-                  borderRadius: 12,
-                  border: "1px solid #E5E7EB",
-                  padding: "0 12px",
-                  fontSize: 13,
-                }}
-              />
-            </>
-          )}
-
-          <div style={{ display: "grid", gap: 8 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>Tono de voz</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              {Object.values(VoiceToneEnum).map((tone) => (
-                <label
-                  key={tone}
-                  style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={prefs.voiceTones.includes(tone)}
-                    onChange={() =>
-                      onChangePrefs((p) => ({
-                        ...p,
-                        voiceTones: toggleInArray(p.voiceTones, tone),
-                      }))
-                    }
-                  />
-                  {VOICE_TONE_LABELS[tone]}
-                </label>
-              ))}
+          <div className="flex items-center gap-2.5 border-b border-neutral-200/80 px-4 py-3">
+            <button
+              type="button"
+              onClick={() => !saving && onClose()}
+              disabled={saving}
+              aria-label="Volver al chat"
+              title="Volver al chat"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5 transition disabled:opacity-50 cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4 text-[#151415]" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-bold text-[#151415] leading-tight truncate">
+                Preferencias del chat
+              </p>
+              <p className="text-[11px] text-neutral-500 leading-tight truncate">
+                Personaliza cómo te responde y recomienda ExplorIA
+              </p>
             </div>
           </div>
 
-          <div style={{ display: "grid", gap: 8 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>Perspectiva</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              {Object.values(ProfessionalViewEnum).map((pv) => (
-                <label
-                  key={pv}
-                  style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}
+          <div className="chat-scrollbar flex-1 overflow-y-auto px-4 py-4 space-y-4">
+            {isAuthenticated && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={prefsUserMode}
+                onClick={() => onChangeUserMode(!prefsUserMode)}
+                className="w-full flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-neutral-50/80 px-3.5 py-2.5 text-left transition hover:border-neutral-300 cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[#151415]">
+                    Guardar en mi perfil
+                  </p>
+                  <p className="text-[11px] text-neutral-500">
+                    Se aplicará automáticamente en tus próximas sesiones
+                  </p>
+                </div>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    prefsUserMode ? "bg-[#FE6E3C]" : "bg-neutral-300"
+                  }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={prefs.perspectives.includes(pv)}
-                    onChange={() =>
-                      onChangePrefs((p) => ({
-                        ...p,
-                        perspectives: toggleInArray(p.perspectives, pv),
-                      }))
-                    }
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                      prefsUserMode ? "translate-x-[18px]" : "translate-x-[3px]"
+                    }`}
                   />
-                  {PERSPECTIVE_LABELS[pv]}
+                </span>
+              </button>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-[11.5px] font-semibold text-neutral-700">
+                  Profesión / Rol
                 </label>
-              ))}
+                <input
+                  placeholder="Ej: estudiante, turista, fotógrafo..."
+                  value={prefs.jobTitle}
+                  onChange={(e) => onChangePrefs((p) => ({ ...p, jobTitle: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[13px] text-[#151415] outline-none transition focus:border-[#FE6E3C]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11.5px] font-semibold text-neutral-700">
+                  Comidas favoritas
+                </label>
+                <input
+                  placeholder="Ej: ceviche, lomo saltado, vegetariano..."
+                  value={prefs.favoriteFoods}
+                  onChange={(e) => onChangePrefs((p) => ({ ...p, favoriteFoods: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[13px] text-[#151415] outline-none transition focus:border-[#FE6E3C]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11.5px] font-semibold text-neutral-700">
+                  Consideraciones médicas <span className="font-normal text-neutral-400">(opcional)</span>
+                </label>
+                <input
+                  placeholder="Ej: alergia a mariscos, intolerancia al gluten..."
+                  value={prefs.medicalConsiderations}
+                  onChange={(e) =>
+                    onChangePrefs((p) => ({ ...p, medicalConsiderations: e.target.value }))
+                  }
+                  className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[13px] text-[#151415] outline-none transition focus:border-[#FE6E3C]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11.5px] font-semibold text-neutral-700">
+                  Dato curioso o interés personal{" "}
+                  <span className="font-normal text-neutral-400">(opcional)</span>
+                </label>
+                <input
+                  placeholder="Ej: me encanta el café de especialidad y la arquitectura"
+                  value={prefs.funFact}
+                  onChange={(e) => onChangePrefs((p) => ({ ...p, funFact: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-[13px] text-[#151415] outline-none transition focus:border-[#FE6E3C]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold text-[#151415]">Tono de voz</p>
+              <div className="flex flex-wrap gap-2">
+                {Object.values(VoiceToneEnum).map((tone) => {
+                  const selected = prefs.voiceTones.includes(tone);
+                  return (
+                    <button
+                      key={tone}
+                      type="button"
+                      onClick={() =>
+                        onChangePrefs((p) => ({
+                          ...p,
+                          voiceTones: toggleInArray(p.voiceTones, tone),
+                        }))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                        selected
+                          ? "border-[#FE6E3C] bg-[#FE6E3C] text-white shadow-xs"
+                          : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-[#FE6E3C]/50 hover:text-[#151415]"
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3 shrink-0" />}
+                      <span>{VOICE_TONE_LABELS[tone]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2 pb-1">
+              <p className="text-[12px] font-semibold text-[#151415]">Perspectiva</p>
+              <div className="flex flex-wrap gap-2">
+                {Object.values(ProfessionalViewEnum).map((pv) => {
+                  const selected = prefs.perspectives.includes(pv);
+                  return (
+                    <button
+                      key={pv}
+                      type="button"
+                      onClick={() =>
+                        onChangePrefs((p) => ({
+                          ...p,
+                          perspectives: toggleInArray(p.perspectives, pv),
+                        }))
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
+                        selected
+                          ? "border-[#FE6E3C] bg-[#FE6E3C] text-white shadow-xs"
+                          : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-[#FE6E3C]/50 hover:text-[#151415]"
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3 shrink-0" />}
+                      <span>{PERSPECTIVE_LABELS[pv]}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div style={{ height: 1, background: "#E5E7EB" }} />
+          <div className="flex items-center justify-end gap-2.5 border-t border-neutral-200/80 bg-white px-4 py-3">
+            <button
+              type="button"
+              onClick={() => !saving && onClose()}
+              disabled={saving}
+              className="h-9 rounded-full border border-neutral-200 bg-white px-4 text-[12.5px] font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-60 cursor-pointer"
+            >
+              Cancelar
+            </button>
 
-        <div style={{ padding: 16, display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => !saving && onClose()}
-            disabled={saving}
-            style={{
-              height: 40,
-              padding: "0 14px",
-              borderRadius: 12,
-              border: "1px solid rgba(0,0,0,0.15)",
-              background: "#fff",
-              cursor: saving ? "not-allowed" : "pointer",
-              opacity: saving ? 0.7 : 1,
-            }}
-          >
-            Cancelar
-          </button>
-
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={saving || !canSave}
-            style={{
-              height: 40,
-              padding: "0 14px",
-              borderRadius: 12,
-              border: "none",
-              background: "#111",
-              color: "#fff",
-              cursor: saving ? "not-allowed" : "pointer",
-              opacity: saving ? 0.7 : 1,
-            }}
-          >
-            {saving ? "Guardando..." : "Guardar"}
-          </button>
-        </div>
-      </div>
-    </div>
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={saving || !canSave}
+              className="h-9 rounded-full bg-[#FE6E3C] px-5 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_rgba(254,110,60,0.3)] transition hover:opacity-95 disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? "Guardando..." : "Guardar cambios"}
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,31 +1,72 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, ImageIcon, MessageSquareText, RefreshCw, XCircle } from "lucide-react";
+import { getChatMetricsList } from "@/features/admin/api/admin.api";
+import AdminDatePicker from "@/features/admin/components/AdminDatePicker";
+import AdminPagination from "@/features/admin/components/AdminPagination";
+import AdminSelect, { type AdminSelectOption } from "@/features/admin/components/AdminSelect";
+import type { ChatMetricLogRow } from "@/features/admin/types/admin.types";
 import { useAuth } from "@/features/auth";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { getMetricsSummary } from "@/features/metrics/api/metrics.api";
-import { msToSeconds } from "@/features/metrics/helpers/metrics.helpers";
-import type { MetricsChannel, MetricsSummaryDTO } from "@/features/metrics/types/metrics.types";
+import {
+  msToSeconds,
+  toIsoEndOfDay,
+  toIsoStartOfDay,
+} from "@/features/metrics/helpers/metrics.helpers";
+import type { MetricsSummaryDTO } from "@/features/metrics/types/metrics.types";
 import Gauge from "./Gauge";
 import KpiCard from "./KpiCard";
 import { GaugeSkeleton, KpiCardSkeleton } from "./MetricsSkeleton";
 
+type StatusFilter = "all" | "resolved" | "error";
+
+const STATUS_OPTIONS: AdminSelectOption<StatusFilter>[] = [
+  { value: "all", label: "Todos los estados" },
+  { value: "resolved", label: "Solo resueltas" },
+  { value: "error", label: "Solo con error" },
+];
+
+const PAGE_SIZE_OPTIONS: AdminSelectOption<"10" | "20" | "50">[] = [
+  { value: "10", label: "10 por página" },
+  { value: "20", label: "20 por página" },
+  { value: "50", label: "50 por página" },
+];
+
+function formatDateTime(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString("es-PE", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function MetricsDashboard() {
   const { isAuthenticated } = useAuth();
 
-  const [channel, setChannel] = useState<MetricsChannel>("web");
   const [from, setFrom] = useState<string>("");
   const [to, setTo] = useState<string>("");
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<10 | 20 | 50>(10);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
   const [summary, setSummary] = useState<MetricsSummaryDTO | null>(null);
+  const [allLogs, setAllLogs] = useState<ChatMetricLogRow[]>([]);
 
   const loadSummary = useCallback(
-    async (filters: { from?: string; to?: string; channel: MetricsChannel }) => {
+    async (filters: { from?: string; to?: string }) => {
       if (!isAuthenticated) {
         setError("Debes iniciar sesión para ver las métricas.");
         setSummary(null);
+        setAllLogs([]);
         return;
       }
 
@@ -33,11 +74,22 @@ export default function MetricsDashboard() {
       setError("");
 
       try {
-        const result = await getMetricsSummary(filters);
-        setSummary(result);
+        const [summaryRes, listRes] = await Promise.all([
+          getMetricsSummary({ ...filters, channel: "web" }),
+          getChatMetricsList({
+            from: filters.from ? toIsoStartOfDay(filters.from) : undefined,
+            to: filters.to ? toIsoEndOfDay(filters.to) : undefined,
+            channel: "web",
+            limit: 500,
+          }).catch(() => []),
+        ]);
+        setSummary(summaryRes);
+        setAllLogs(listRes);
+        setPage(1);
       } catch (e: unknown) {
         setError(getErrorMessage(e, "Error desconocido"));
         setSummary(null);
+        setAllLogs([]);
       } finally {
         setLoading(false);
       }
@@ -46,158 +98,307 @@ export default function MetricsDashboard() {
   );
 
   useEffect(() => {
-    void loadSummary({ channel: "web" });
+    void loadSummary({});
   }, [loadSummary]);
 
   const handleRefresh = () => {
     void loadSummary({
       from: from || undefined,
       to: to || undefined,
-      channel,
     });
   };
+
+  const filteredLogs = useMemo(() => {
+    if (statusFilter === "all") return allLogs;
+    return allLogs.filter((row) => {
+      const ok = row.resolved !== false && !row.isError;
+      return statusFilter === "resolved" ? ok : !ok;
+    });
+  }, [allLogs, statusFilter]);
+
+  const totalFiltered = filteredLogs.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const pagedLogs = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredLogs.slice(start, start + pageSize);
+  }, [filteredLogs, safePage, pageSize]);
 
   const tmrSeconds = summary ? msToSeconds(summary.avgResponseTimeMs) : "0.00";
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex flex-col gap-2">
-          <h1 className="text-2xl font-bold text-[#151415]">Dashboard de Métricas</h1>
-          <p className="text-sm text-neutral-600">
-            Indicadores operativos del chatbot (TMR / FCR) en tiempo real.
-          </p>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p className="text-[13.5px] text-neutral-600">
+          Indicadores en tiempo real del chatbot web: tiempo medio de respuesta (TMR), tasa de
+          resolución (FCR) y listado completo de interacciones.
+        </p>
+      </div>
+
+      {/* Filtros de fecha */}
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-xs md:grid-cols-12">
+        <div className="md:col-span-4 flex flex-col gap-1">
+          <label className="text-xs font-semibold text-neutral-700">Desde</label>
+          <AdminDatePicker
+            value={from}
+            onChange={setFrom}
+            placeholder="Fecha inicial"
+            ariaLabel="Fecha desde"
+          />
         </div>
 
-        {/* Filtros */}
-        <div className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-neutral-200 bg-[#F8F8F8] p-4 md:grid-cols-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-neutral-700">Canal</label>
-            <select
-              className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-sm"
-              value={channel}
-              onChange={(e) => setChannel(e.target.value as MetricsChannel)}
-            >
-              <option value="web">Web</option>
-              <option value="whatsapp">WhatsApp</option>
-            </select>
-          </div>
+        <div className="md:col-span-4 flex flex-col gap-1">
+          <label className="text-xs font-semibold text-neutral-700">Hasta</label>
+          <AdminDatePicker
+            value={to}
+            onChange={setTo}
+            placeholder="Fecha final"
+            ariaLabel="Fecha hasta"
+          />
+        </div>
 
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-neutral-700">Desde</label>
-            <input
-              type="date"
-              className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-sm"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-neutral-700">Hasta</label>
-            <input
-              type="date"
-              className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-sm"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </div>
-
-          <div className="flex items-end gap-2">
+        <div className="md:col-span-4 flex items-end gap-2">
+          {(from || to) && (
             <button
-              onClick={handleRefresh}
-              disabled={loading}
-              className="h-10 w-full rounded-xl bg-[#FE6E3C] px-4 text-sm font-semibold text-white disabled:opacity-60"
+              type="button"
+              onClick={() => {
+                setFrom("");
+                setTo("");
+                void loadSummary({});
+              }}
+              className="h-10 px-4 rounded-xl border border-neutral-200 bg-white text-sm font-semibold text-neutral-600 hover:bg-neutral-50 cursor-pointer transition"
             >
-              {loading ? "Cargando..." : "Actualizar"}
+              Limpiar
             </button>
-          </div>
-
-          {error ? (
-            <div className="md:col-span-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-              {error}
-            </div>
-          ) : null}
+          )}
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading}
+            className="h-10 flex-1 rounded-xl bg-[#FE6E3C] px-4 text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:opacity-95 disabled:opacity-60 cursor-pointer transition"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>{loading ? "Cargando..." : "Actualizar"}</span>
+          </button>
         </div>
 
-        {/* Cards KPI */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        {error ? (
+          <div className="md:col-span-12 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Cards KPI */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, idx) => <KpiCardSkeleton key={idx} />)
+        ) : (
+          <>
+            <KpiCard title="Interacciones" value={summary?.count ?? 0} subtitle="Consultas totales" />
+            <KpiCard
+              title="Tiempo de respuesta (TMR)"
+              value={`${tmrSeconds}s`}
+              subtitle={`Promedio: ${summary?.avgResponseTimeMs ?? 0} ms`}
+            />
+            <KpiCard
+              title="Consultas resueltas"
+              value={summary?.resolvedCount ?? 0}
+              subtitle="Respondidas sin error de IA"
+            />
+            <KpiCard
+              title="Tasa de resolución (FCR)"
+              value={`${summary?.fcrPercent ?? 0}%`}
+              subtitle="Efectividad en primer contacto"
+            />
+          </>
+        )}
+      </div>
+
+      {/* Gauges */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 sm:p-6 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-base font-bold text-[#151415]">Rendimiento visual</div>
+            <div className="text-xs text-neutral-500">
+              Chatbot Web
+              {from ? ` · Desde: ${from}` : ""}
+              {to ? ` · Hasta: ${to}` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {loading ? (
-            Array.from({ length: 4 }).map((_, idx) => <KpiCardSkeleton key={idx} />)
+            <>
+              <GaugeSkeleton />
+              <GaugeSkeleton />
+            </>
           ) : (
             <>
-              <KpiCard
-                title="Interacciones"
-                value={summary?.count ?? 0}
-                subtitle="Total registrado"
+              <Gauge
+                label="Tasa de resolución (FCR)"
+                percent={Number(summary?.fcrPercent ?? 0)}
+                hint="Porcentaje de consultas resueltas correctamente sin errores."
               />
-              <KpiCard
-                title="TMR promedio"
-                value={`${tmrSeconds}s`}
-                subtitle={`${summary?.avgResponseTimeMs ?? 0} ms`}
-              />
-              <KpiCard
-                title="Resueltas"
-                value={summary?.resolvedCount ?? 0}
-                subtitle="resolved = true"
-              />
-              <KpiCard
-                title="FCR"
-                value={`${summary?.fcrPercent ?? 0}%`}
-                subtitle="First Contact Resolution"
+              <Gauge
+                label="Tiempo medio de respuesta (TMR)"
+                percent={Math.min(
+                  100,
+                  Math.round(((summary?.avgResponseTimeMs ?? 0) / 15000) * 100)
+                )}
+                hint="Velocidad promedio desde el envío hasta la respuesta (escala 0–15s)."
+                valueRight={`${tmrSeconds}s`}
               />
             </>
           )}
         </div>
+      </div>
 
-        {/* Panel visual */}
-        <div className="mt-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <div className="text-base font-semibold text-[#151415]">Resumen</div>
-              <div className="text-xs text-neutral-600">
-                Canal: <span className="font-semibold">{channel}</span>
-                {from ? ` · Desde: ${from}` : ""}
-                {to ? ` · Hasta: ${to}` : ""}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[#F8F8F8] px-3 py-2 text-xs text-neutral-700">
-              Datos desde /metrics/summary
-            </div>
+      {/* Listado paginado de interacciones */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
+        <div className="px-5 py-4 border-b border-neutral-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[15px] font-bold text-[#151415]">Listado de interacciones</h2>
+            <p className="text-[12px] text-neutral-500">
+              {totalFiltered} {totalFiltered === 1 ? "registro encontrado" : "registros encontrados"}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {loading ? (
-              <>
-                <GaugeSkeleton />
-                <GaugeSkeleton />
-              </>
-            ) : (
-              <>
-                <Gauge
-                  label="FCR"
-                  percent={Number(summary?.fcrPercent ?? 0)}
-                  hint="Porcentaje de consultas resueltas en el primer contacto."
-                />
-                <Gauge
-                  label="TMR"
-                  percent={Math.min(
-                    100,
-                    Math.round(((summary?.avgResponseTimeMs ?? 0) / 15000) * 100)
-                  )}
-                  hint="Indicador visual del tiempo medio (escala 0–15s)."
-                  valueRight={`${tmrSeconds}s`}
-                />
-              </>
-            )}
-          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-[180px]">
+              <AdminSelect
+                value={statusFilter}
+                options={STATUS_OPTIONS}
+                ariaLabel="Filtrar interacciones por estado"
+                onChange={(next) => {
+                  setStatusFilter(next);
+                  setPage(1);
+                }}
+              />
+            </div>
 
-          <div className="mt-5 text-xs text-neutral-500">
-            * Esta vista cumple HU26 (dashboard). Los KPIs provienen del backend y se pueden auditar
-            en MongoDB.
+            <div className="w-[155px]">
+              <AdminSelect
+                value={String(pageSize) as "10" | "20" | "50"}
+                options={PAGE_SIZE_OPTIONS}
+                ariaLabel="Cantidad de filas por página"
+                onChange={(next) => {
+                  setPageSize(Number(next) as 10 | 20 | 50);
+                  setPage(1);
+                }}
+              />
+            </div>
           </div>
         </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-neutral-200/80 bg-neutral-50/70 text-[11.5px] font-bold uppercase tracking-wider text-neutral-500">
+                <th className="py-3.5 px-5">Fecha</th>
+                <th className="py-3.5 px-5">Usuario</th>
+                <th className="py-3.5 px-5">Tipo</th>
+                <th className="py-3.5 px-5">Modelo IA</th>
+                <th className="py-3.5 px-5">Tiempo de respuesta</th>
+                <th className="py-3.5 px-5">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 text-[13.5px]">
+              {loading ? (
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <tr key={idx}>
+                    <td colSpan={6} className="py-4 px-5">
+                      <div className="h-4 w-full rounded bg-neutral-100 animate-pulse" />
+                    </td>
+                  </tr>
+                ))
+              ) : pagedLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 px-5 text-center text-neutral-500">
+                    No hay interacciones registradas con esos filtros.
+                  </td>
+                </tr>
+              ) : (
+                pagedLogs.map((row, idx) => {
+                  const ok = row.resolved !== false && !row.isError;
+                  const ms = Number(row.responseTimeMs ?? 0);
+                  const fullName = `${row.user?.names ?? ""} ${row.user?.lastNames ?? ""}`.trim();
+
+                  return (
+                    <tr key={row._id ?? idx} className="hover:bg-neutral-50/60 transition">
+                      <td className="py-3.5 px-5 text-neutral-600 whitespace-nowrap">
+                        {formatDateTime(row.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        {fullName || row.user?.username ? (
+                          <div>
+                            <div className="font-semibold text-[#151415] leading-tight">
+                              {fullName || row.user?.username}
+                            </div>
+                            {row.user?.username && (
+                              <div className="text-[11.5px] text-neutral-500">
+                                @{row.user.username}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-neutral-400">Invitado</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11.5px] font-medium text-neutral-700">
+                          {row.hasImage ? (
+                            <>
+                              <ImageIcon className="h-3 w-3 text-[#FE6E3C]" />
+                              <span>Con imagen</span>
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquareText className="h-3 w-3 text-neutral-500" />
+                              <span>Texto</span>
+                            </>
+                          )}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 font-mono text-[12.5px] text-neutral-700">
+                        {row.modelUsed || row.model || "gemini"}
+                      </td>
+                      <td className="py-3.5 px-5 font-semibold text-[#151415] whitespace-nowrap">
+                        {msToSeconds(ms)}s{" "}
+                        <span className="text-[11.5px] font-normal text-neutral-400">
+                          ({ms} ms)
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5">
+                        {ok ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-700">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Resuelta
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-red-700">
+                            <XCircle className="h-3 w-3" />
+                            {row.errorCode ? `Error (${row.errorCode})` : "Con error"}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <AdminPagination
+          page={safePage}
+          pageSize={pageSize}
+          total={totalFiltered}
+          loading={loading}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

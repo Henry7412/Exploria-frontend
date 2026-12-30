@@ -25,6 +25,7 @@ export type ChatMessageValue =
   | {
       text?: string;
       image?: ChatMessageImage;
+      images?: ChatMessageImage[];
       value?: string;
       actions?: string[];
       recommendations?: Recommendation[];
@@ -37,8 +38,11 @@ export type ChatMessage = {
   value?: ChatMessageValue;
   text?: string;
   image?: ChatMessageImage;
+  images?: ChatMessageImage[];
   actions?: string[];
   recommendations?: Recommendation[];
+  creditsCharged?: number;
+  remainingCredits?: number;
 };
 
 export type UiChatMessage = {
@@ -48,10 +52,13 @@ export type UiChatMessage = {
   createdAt?: string;
   actions?: string[];
   imageUrl?: string;
+  imageUrls?: string[];
   recommendations?: Recommendation[];
+  animateTyping?: boolean;
 };
 
 export type PendingChatImage = {
+  id: string;
   file: File;
   previewUrl: string;
 };
@@ -67,6 +74,8 @@ export type RecommendationResponse = {
   actions: string[];
   recommendations: Recommendation[];
   createdAt: string;
+  creditsCharged?: number;
+  remainingCredits?: number;
 };
 
 export type ChatMemorySyncDto = {

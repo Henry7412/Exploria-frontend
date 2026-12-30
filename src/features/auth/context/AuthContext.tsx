@@ -14,6 +14,7 @@ import {
   AUTH_CHANGED_EVENT,
   clearSessionStorage,
   getAccessToken,
+  getJwtRole,
   getRefreshToken,
   getStoredUser,
   hasValidSession,
@@ -30,6 +31,7 @@ type AuthContextValue = {
   token: string | null;
   user: StoredUser | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   login: (token: string, user: StoredUser, refreshToken?: string | null) => void;
   logout: () => void;
 };
@@ -42,13 +44,22 @@ let cachedSnapshot: SessionSnapshot | null = null;
 function readSnapshot(): SessionSnapshot {
   const valid = hasValidSession();
   const token = valid ? getAccessToken() : null;
-  const user = valid ? getStoredUser() : null;
+  const rawUser = valid ? getStoredUser() : null;
+  const jwtRole = getJwtRole(token);
+  const user: StoredUser | null = rawUser
+    ? {
+        ...rawUser,
+        role: jwtRole ?? rawUser.role ?? "USER",
+      }
+    : null;
 
   if (
     cachedSnapshot &&
     cachedSnapshot.token === token &&
+    cachedSnapshot.user?.username === user?.username &&
     cachedSnapshot.user?.names === user?.names &&
-    cachedSnapshot.user?.lastNames === user?.lastNames
+    cachedSnapshot.user?.lastNames === user?.lastNames &&
+    cachedSnapshot.user?.role === user?.role
   ) {
     return cachedSnapshot;
   }
@@ -120,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: snapshot.token,
       user: snapshot.user,
       isAuthenticated: Boolean(snapshot.user),
+      isAdmin: snapshot.user?.role === "ADMIN",
       login,
       logout,
     }),

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getErrorMessage } from "@/shared/lib/errors";
+import { getJwtRole } from "@/shared/lib/storage";
 import InputField from "@/shared/ui/InputField";
 import { loginApi } from "@/features/auth/api/auth.api";
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -19,7 +20,7 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
   const { login } = useAuth();
 
   const [form, setForm] = useState<LoginPayload>({
-    emailOrPhone: "",
+    identifier: "",
     password: "",
   });
 
@@ -31,7 +32,7 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
   };
 
   const validate = () => {
-    if (!form.emailOrPhone.trim()) return "Ingresa tu correo o teléfono.";
+    if (!form.identifier.trim()) return "Ingresa tu usuario o correo electrónico.";
     if (form.password.trim().length < 6) return "Contraseña mínima: 6 caracteres.";
     return null;
   };
@@ -46,21 +47,29 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
     try {
       setLoading(true);
       const resp = await loginApi({
-        emailOrPhone: form.emailOrPhone.trim(),
+        identifier: form.identifier.trim().toLowerCase(),
         password: form.password,
       });
+
+      const resolvedRole = resp.user.role ?? getJwtRole(resp.accessToken) ?? "USER";
 
       login(
         resp.accessToken,
         {
+          username: resp.user.username ?? null,
           names: resp.user.names,
           lastNames: resp.user.lastNames,
+          role: resolvedRole,
         },
         resp.refreshToken
       );
 
       onClose();
-      router.push("/");
+      if (resolvedRole === "ADMIN") {
+        router.replace("/admin");
+      } else {
+        router.push("/");
+      }
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Credenciales incorrectas"));
     } finally {
@@ -79,14 +88,14 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
         </p>
       </div>
 
-      {error && <p className="text-center text-[13px] text-red-600 font-medium -mt-2">{error}</p>}
+      {error && <p className="text-center text-[13px] text-red-600 font-medium -mt-2 mb-3">{error}</p>}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         <div className={fieldWrap}>
           <InputField
-            value={form.emailOrPhone}
-            onChange={onChange("emailOrPhone")}
-            placeholder="Correo electrónico o teléfono"
+            value={form.identifier}
+            onChange={onChange("identifier")}
+            placeholder="Usuario o correo electrónico"
           />
         </div>
 

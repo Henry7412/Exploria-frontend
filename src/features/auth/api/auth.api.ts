@@ -30,7 +30,7 @@ export async function registerApi(payload: RegisterPayload) {
   });
 
   return {
-    message: message || "✅ Registro exitoso.",
+    message: message || "Registro exitoso.",
     data,
   };
 }

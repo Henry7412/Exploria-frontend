@@ -4,8 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth";
+import { useCredits } from "@/features/credits";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { formatPricePEN } from "@/shared/lib/format";
+import OrderConfirmationModal, {
+  type OrderConfirmationDetails,
+} from "@/shared/ui/OrderConfirmationModal";
 import { getLandingPackages, requestCreditsByPackage } from "@/features/packages/api/packages.api";
 import {
   packageFeatures,
@@ -126,11 +130,12 @@ function PackageCard({
 
 export default function PackagesSection() {
   const { isAuthenticated } = useAuth();
+  const { refreshCredits } = useCredits();
   const [packages, setPackages] = useState<LandingPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmationDetails | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -139,7 +144,6 @@ export default function PackagesSection() {
       try {
         setLoading(true);
         setError(null);
-        setSuccess(null);
 
         const res = await getLandingPackages();
         if (!mounted) return;
@@ -181,7 +185,6 @@ export default function PackagesSection() {
 
   const onChoose = async (pack: UiPackage) => {
     setError(null);
-    setSuccess(null);
 
     if (!isAuthenticated) {
       setError("Primero inicia sesión para solicitar un paquete.");
@@ -190,13 +193,21 @@ export default function PackagesSection() {
 
     try {
       setRequestingId(pack.id);
-      const res = await requestCreditsByPackage({ package: pack.id });
+      await requestCreditsByPackage({ package: pack.id });
 
-      setSuccess(
-        res?.orderCode
-          ? `Solicitud enviada ✅ Código de orden: ${res.orderCode}`
-          : "Solicitud enviada ✅"
-      );
+      const cleanName = pack.label
+        .replace(/[_-]+/g, " ")
+        .trim()
+        .toLowerCase()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+      setConfirmedOrder({
+        kind: "package",
+        title: `Paquete ${cleanName}`,
+        price: pack.price,
+        credits: pack.raw.credits,
+      });
+      void refreshCredits();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "No se pudo solicitar el paquete"));
     } finally {
@@ -227,11 +238,6 @@ export default function PackagesSection() {
               {error}
             </div>
           )}
-          {success && (
-            <div className="mt-4 inline-block rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-sm text-emerald-700">
-              {success}
-            </div>
-          )}
         </div>
 
         <div className="flex justify-center">
@@ -250,6 +256,11 @@ export default function PackagesSection() {
           </div>
         </div>
       </div>
+
+      <OrderConfirmationModal
+        details={confirmedOrder}
+        onClose={() => setConfirmedOrder(null)}
+      />
     </section>
   );
 }

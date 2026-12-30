@@ -51,7 +51,21 @@ export function toUiMsg(raw: unknown): UiChatMessage {
   }
 
   let text = "";
-  let imageUrl: string | undefined;
+  const imageUrls: string[] = [];
+
+  const pushImgUrl = (img: unknown) => {
+    if (!img || typeof img !== "object") return;
+    const obj = img as Record<string, unknown>;
+    const url =
+      typeof obj.fullUrl === "string"
+        ? obj.fullUrl
+        : typeof obj.url === "string"
+          ? obj.url
+          : undefined;
+    if (url && !imageUrls.includes(url)) {
+      imageUrls.push(url);
+    }
+  };
 
   let actions: string[] = Array.isArray(m.actions)
     ? m.actions.filter((x): x is string => typeof x === "string")
@@ -71,13 +85,10 @@ export function toUiMsg(raw: unknown): UiChatMessage {
     text =
       typeof vObj.value === "string" ? vObj.value : typeof vObj.text === "string" ? vObj.text : "";
 
-    const img = vObj.image as Record<string, unknown> | undefined;
-    imageUrl =
-      typeof img?.fullUrl === "string"
-        ? img.fullUrl
-        : typeof img?.url === "string"
-          ? img.url
-          : undefined;
+    if (Array.isArray(vObj.images)) {
+      vObj.images.forEach(pushImgUrl);
+    }
+    pushImgUrl(vObj.image);
 
     if (!actions.length && Array.isArray(vObj.actions)) {
       actions = vObj.actions.filter((x): x is string => typeof x === "string");
@@ -90,15 +101,10 @@ export function toUiMsg(raw: unknown): UiChatMessage {
     text = m.text;
   }
 
-  if (!imageUrl && m.image && typeof m.image === "object") {
-    const rootImg = m.image as Record<string, unknown>;
-    imageUrl =
-      typeof rootImg.fullUrl === "string"
-        ? rootImg.fullUrl
-        : typeof rootImg.url === "string"
-          ? rootImg.url
-          : undefined;
+  if (Array.isArray(m.images)) {
+    m.images.forEach(pushImgUrl);
   }
+  pushImgUrl(m.image);
 
   const createdAt =
     typeof m.createdAt === "string"
@@ -109,8 +115,11 @@ export function toUiMsg(raw: unknown): UiChatMessage {
 
   const normalizedText = SYSTEM_MESSAGE_LABELS[text.trim()] ?? text;
   const role = (m.role as ChatRole) ?? "model";
+  const imageUrl = imageUrls[0];
+  const fallbackImageText =
+    imageUrls.length > 1 ? `${imageUrls.length} imágenes enviadas` : "Imagen enviada";
   const displayText =
-    normalizedText.trim() || (role === "user" && imageUrl ? "📷 Imagen enviada" : normalizedText);
+    normalizedText.trim() || (role === "user" && imageUrl ? fallbackImageText : normalizedText);
 
   return {
     id: typeof m._id === "string" ? m._id : safeUuid(),
@@ -119,6 +128,7 @@ export function toUiMsg(raw: unknown): UiChatMessage {
     createdAt,
     actions,
     imageUrl,
+    imageUrls: imageUrls.length ? imageUrls : undefined,
     recommendations,
   };
 }
