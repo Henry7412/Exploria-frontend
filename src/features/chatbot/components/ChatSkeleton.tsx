@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import Skeleton from "@/shared/ui/Skeleton";
 
 export function ChatHistorySkeleton() {
@@ -16,7 +19,7 @@ export function ChatHistorySkeleton() {
       </div>
 
       <div className="flex justify-end">
-        <div className="rounded-full bg-[#ECEDEF] px-4 py-3">
+        <div className="rounded-[22px] bg-[#ECEDEF] px-4 py-3">
           <Skeleton className="h-3 w-36" />
         </div>
       </div>
@@ -30,13 +33,41 @@ export function ChatHistorySkeleton() {
   );
 }
 
-export function ChatReplySkeleton() {
+type ChatTypingIndicatorProps = {
+  status?: string | null;
+};
+
+export function ChatTypingIndicator({ status }: ChatTypingIndicatorProps) {
   return (
-    <div aria-label="Escribiendo respuesta" className="flex justify-start mt-2">
-      <div className="max-w-[75%] rounded-[22px] bg-[#F3F4F6] px-4 py-3.5 space-y-2">
-        <Skeleton className="h-3 w-44" />
-        <Skeleton className="h-3 w-28" />
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18 }}
+      aria-label={status || "Escribiendo respuesta"}
+      className="flex justify-start mt-1 mb-4"
+    >
+      <div className="inline-flex items-center gap-2.5 rounded-[22px] bg-[#F3F4F6] px-4 py-3">
+        <span className="inline-flex items-center gap-1" aria-hidden="true">
+          {[0, 1, 2].map((dot) => (
+            <motion.span
+              key={dot}
+              className="h-1.5 w-1.5 rounded-full bg-[#FE6E3C]"
+              animate={{ y: [0, -4, 0], opacity: [0.4, 1, 0.4] }}
+              transition={{
+                duration: 0.9,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: dot * 0.16,
+              }}
+            />
+          ))}
+        </span>
+        <span className="text-[12.5px] font-medium text-neutral-500">
+          {status || "Escribiendo respuesta..."}
+        </span>
       </div>
-    </div>
+    </motion.div>
   );
 }
+
+export { ChatTypingIndicator as ChatReplySkeleton };

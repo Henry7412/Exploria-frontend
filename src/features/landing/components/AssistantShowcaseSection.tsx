@@ -59,7 +59,7 @@ const CAPABILITIES: Capability[] = [
     description:
       "¿Estás recorriendo la ciudad y no quieres escribir? Graba un audio y tu asistente lo transcribe y responde al instante.",
     icon: Mic,
-    userMessage: "🎤 “Recomiéndame dónde probar un buen ceviche cerca de Miraflores”",
+    userMessage: "“Recomiéndame dónde probar un buen ceviche cerca de Miraflores”",
     botMessage:
       "Aquí tienes una selección fresca cerca del malecón: busca ceviche clásico de pesca del día acompañado de chicha morada bien fría.",
     recommendation: {
@@ -78,7 +78,7 @@ const CAPABILITIES: Capability[] = [
     description:
       "Toma una foto de un monumento, museo o plato típico y ExplorIA te cuenta su historia, contexto y datos curiosos.",
     icon: Camera,
-    userMessage: "📷 ¿Qué lugar es este y cuánto tiempo toma recorrerlo?",
+    userMessage: "¿Qué lugar es este y cuánto tiempo toma recorrerlo?",
     botMessage:
       "Es la Huaca Pucllana en Miraflores, un centro ceremonial de adobe de la cultura Lima (siglo V). El recorrido guiado dura aprox. 1 hora y también tiene vista nocturna.",
     recommendation: {

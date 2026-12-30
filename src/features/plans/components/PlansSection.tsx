@@ -4,8 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth";
+import { useCredits } from "@/features/credits";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { formatPricePEN } from "@/shared/lib/format";
+import OrderConfirmationModal, {
+  type OrderConfirmationDetails,
+} from "@/shared/ui/OrderConfirmationModal";
 import { getLandingPlans, requestUserPlan } from "@/features/plans/api/plans.api";
 import { planFeatures, planLabel, planStyle } from "@/features/plans/helpers/plans.helpers";
 import type { LandingPlan } from "@/features/plans/types/plans.types";
@@ -27,17 +31,34 @@ function PlanCard({
   index,
   onChoose,
   loading,
+  isCurrent,
+  isFree,
+  isAuthenticated,
 }: {
   plan: UiPlan;
   index: number;
   onChoose: (p: UiPlan) => void;
   loading?: boolean;
+  isCurrent?: boolean;
+  isFree?: boolean;
+  isAuthenticated?: boolean;
 }) {
   const isHighlight = !!plan.highlight;
 
   const headerColor = isHighlight ? "text-white" : "text-[#151415]";
   const subTextColor = isHighlight ? "text-white/85" : "text-neutral-500";
   const featuresColor = isHighlight ? "text-white/95" : "text-[#444444]";
+
+  const isDisabled = Boolean(loading || isCurrent || isFree);
+  const buttonLabel = loading
+    ? "Procesando..."
+    : isCurrent
+      ? "Plan actual"
+      : isFree
+        ? isAuthenticated
+          ? "Incluido en tu cuenta"
+          : "Incluido al registrarte"
+        : "Elegir plan";
 
   return (
     <motion.div
@@ -54,17 +75,22 @@ function PlanCard({
         rounded-[28px]
         px-7 pt-7 pb-8
         shadow-[0_18px_45px_rgba(0,0,0,0.08)]
-        border ${isHighlight ? "border-[#FE6E3C]" : "border-black/5"}
+        border ${isCurrent ? "border-emerald-500 ring-2 ring-emerald-500/20" : isHighlight ? "border-[#FE6E3C]" : "border-black/5"}
         flex flex-col justify-between
       `}
       style={{ color: isHighlight ? "#FFFFFF" : undefined }}
     >
-      {isHighlight && (
+      {isCurrent ? (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1 text-[11px] font-bold tracking-wide shadow-md whitespace-nowrap">
+          <Check className="w-3 h-3" />
+          Tu plan actual
+        </span>
+      ) : isHighlight ? (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#151415] text-white px-3 py-1 text-[11px] font-bold tracking-wide shadow-md whitespace-nowrap">
           <Sparkles className="w-3 h-3 text-[#FE6E3C]" />
           Más popular
         </span>
-      )}
+      ) : null}
 
       <div>
         <div className="text-center mb-5">
@@ -95,8 +121,9 @@ function PlanCard({
 
       <div className="mt-6 flex justify-center">
         <button
+          type="button"
           onClick={() => onChoose(plan)}
-          disabled={loading}
+          disabled={isDisabled}
           className={`
             w-full
             h-[42px]
@@ -104,16 +131,18 @@ function PlanCard({
             text-[13.5px]
             font-semibold
             transition
-            cursor-pointer
             ${
-              isHighlight
-                ? "bg-white text-[#151415] hover:bg-neutral-100 shadow-sm"
-                : "bg-[#151415] text-white hover:bg-[#FE6E3C]"
+              isDisabled
+                ? isHighlight
+                  ? "bg-white/25 text-white cursor-default"
+                  : "bg-black/10 text-neutral-600 cursor-default"
+                : isHighlight
+                  ? "bg-white text-[#151415] hover:bg-neutral-100 shadow-sm cursor-pointer"
+                  : "bg-[#151415] text-white hover:bg-[#FE6E3C] cursor-pointer"
             }
-            ${loading ? "opacity-60 cursor-not-allowed" : ""}
           `}
         >
-          {loading ? "Procesando..." : "Elegir plan"}
+          {buttonLabel}
         </button>
       </div>
     </motion.div>
@@ -122,11 +151,12 @@ function PlanCard({
 
 export default function PlansSection() {
   const { isAuthenticated } = useAuth();
+  const { refreshCredits, plan: currentPlan } = useCredits();
   const [plans, setPlans] = useState<LandingPlan[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmationDetails | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -173,7 +203,6 @@ export default function PlansSection() {
 
   const onChoose = async (plan: UiPlan) => {
     setError(null);
-    setSuccess(null);
 
     if (!isAuthenticated) {
       setError("Primero inicia sesión para solicitar un plan.");
@@ -182,16 +211,27 @@ export default function PlansSection() {
 
     try {
       setRequestingId(plan.id);
-      const res = await requestUserPlan({
+      await requestUserPlan({
         plan: plan.id,
         annual: false,
       });
 
-      setSuccess(
-        res.orderCode
-          ? `Solicitud enviada ✅ Código de orden: ${res.orderCode}`
-          : "Solicitud enviada ✅"
-      );
+      const readableName =
+        plan.raw.name === "PLAN_FREE"
+          ? "Plan Gratuito"
+          : plan.raw.name === "PLAN_WEEKLY"
+            ? "Plan Semanal"
+            : plan.raw.name === "PLAN_MONTHLY"
+              ? "Plan Mensual"
+              : plan.label;
+
+      setConfirmedOrder({
+        kind: "plan",
+        title: readableName,
+        price: plan.price,
+        credits: plan.raw.credits,
+      });
+      void refreshCredits();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "No se pudo solicitar el plan"));
     } finally {
@@ -222,11 +262,6 @@ export default function PlansSection() {
               {error}
             </div>
           )}
-          {success && (
-            <div className="mt-4 inline-block rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-sm text-emerald-700">
-              {success}
-            </div>
-          )}
         </div>
 
         <div className="flex justify-center">
@@ -240,11 +275,19 @@ export default function PlansSection() {
                     index={index}
                     onChoose={onChoose}
                     loading={requestingId === plan.id}
+                    isFree={plan.raw.name === "PLAN_FREE"}
+                    isCurrent={isAuthenticated && currentPlan.planName === plan.raw.name}
+                    isAuthenticated={isAuthenticated}
                   />
                 ))}
           </div>
         </div>
       </div>
+
+      <OrderConfirmationModal
+        details={confirmedOrder}
+        onClose={() => setConfirmedOrder(null)}
+      />
     </section>
   );
 }

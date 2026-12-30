@@ -34,3 +34,46 @@ body {
 .animate-scaleIn {
   animation: scaleIn 0.25s ease-out;
 }
+
+/* Scrollbar minimalista para el chatbot */
+.chat-scrollbar {
+  scrollbar-gutter: stable;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .chat-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(21, 20, 21, 0.2) transparent;
+  }
+}
+
+.chat-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.chat-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(21, 20, 21, 0.14);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.chat-scrollbar:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(21, 20, 21, 0.26);
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb:hover,
+.chat-scrollbar::-webkit-scrollbar-thumb:active {
+  background-color: rgba(254, 110, 60, 0.72);
+}

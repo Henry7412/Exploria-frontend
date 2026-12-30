@@ -1,10 +1,17 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { LoginForm } from "@/features/auth";
+import { LoginForm, useAuth } from "@/features/auth";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { isAuthenticated, isAdmin } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    router.replace(isAdmin ? "/admin" : "/");
+  }, [isAuthenticated, isAdmin, router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8] px-4">

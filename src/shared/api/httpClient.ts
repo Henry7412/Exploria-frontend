@@ -1,6 +1,12 @@
 import { requireApiUrl } from "@/shared/config/env";
 import { ApiError } from "@/shared/lib/errors";
-import { getAccessToken } from "@/shared/lib/storage";
+import {
+  clearSessionStorage,
+  getAccessToken,
+  getRefreshToken,
+  isJwtExpired,
+  setSessionTokens,
+} from "@/shared/lib/storage";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -24,18 +30,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function extractBackendMessage(json: unknown): string | null {
-  if (!isRecord(json)) return null;
-
-  if (isRecord(json.data) && typeof json.data.message === "string" && json.data.message.trim()) {
-    return json.data.message;
+function extractMessageField(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) {
+    return value.trim();
   }
 
-  if (typeof json.message === "string" && json.message.trim()) {
-    return json.message;
+  if (Array.isArray(value)) {
+    const first = value.find((item): item is string => typeof item === "string" && item.trim().length > 0);
+    if (first) return first.trim();
   }
 
   return null;
+}
+
+export function extractBackendMessage(json: unknown): string | null {
+  if (!isRecord(json)) return null;
+
+  if (isRecord(json.data)) {
+    const nested = extractMessageField(json.data.message);
+    if (nested) return nested;
+  }
+
+  return extractMessageField(json.message);
 }
 
 /**
@@ -97,6 +113,72 @@ function buildUrl(
   return qs ? `${url}?${qs}` : url;
 }
 
+/**
+ * Renovación silenciosa "single-flight": si varias peticiones detectan el token
+ * vencido a la vez, todas esperan la misma llamada a /auth/refresh.
+ */
+let refreshInFlight: Promise<string | null> | null = null;
+
+async function performRefresh(): Promise<string | null> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken || isJwtExpired(refreshToken, 0)) {
+    clearSessionStorage();
+    return null;
+  }
+
+  try {
+    const res = await fetch(buildUrl("/api/v1/auth/refresh"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    const raw: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+      // 401/403: el refresh token fue revocado o rotado -> cerrar sesión.
+      if (res.status === 401 || res.status === 403 || res.status === 400) {
+        clearSessionStorage();
+      }
+      return null;
+    }
+
+    const { data } = unwrapApiResponse<{ accessToken?: string; refreshToken?: string }>(raw);
+    if (!data?.accessToken) {
+      clearSessionStorage();
+      return null;
+    }
+
+    setSessionTokens(data.accessToken, data.refreshToken);
+    return data.accessToken;
+  } catch {
+    // Error de red: no cerramos sesión, se reintentará en la próxima petición.
+    return null;
+  }
+}
+
+export function refreshAccessToken(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+/** Obtiene un access token vigente, renovándolo si hace falta. */
+async function resolveAccessToken(): Promise<string | null> {
+  const token = getAccessToken();
+  if (token && !isJwtExpired(token)) return token;
+
+  if (getRefreshToken()) return refreshAccessToken();
+
+  if (token) {
+    // Token antiguo vencido sin refresh token: limpiar la sesión fantasma.
+    clearSessionStorage();
+  }
+  return null;
+}
+
 export async function httpRequest<T>(
   path: string,
   options: HttpRequestOptions = {}
@@ -106,25 +188,35 @@ export async function httpRequest<T>(
   const url = buildUrl(path, query);
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
-  const requestHeaders: Record<string, string> = { ...headers };
+  const baseHeaders: Record<string, string> = { ...headers };
 
-  if (!isFormData && body !== undefined && !requestHeaders["Content-Type"]) {
-    requestHeaders["Content-Type"] = "application/json";
+  if (!isFormData && body !== undefined && !baseHeaders["Content-Type"]) {
+    baseHeaders["Content-Type"] = "application/json";
   }
 
-  if (auth) {
-    const token = getAccessToken();
-    if (token) {
-      requestHeaders.Authorization = `Bearer ${token}`;
+  const send = (token: string | null) => {
+    const requestHeaders = { ...baseHeaders };
+    if (token) requestHeaders.Authorization = `Bearer ${token}`;
+    return fetch(url, {
+      method,
+      headers: requestHeaders,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+      cache,
+    });
+  };
+
+  const token = auth ? await resolveAccessToken() : null;
+  let res = await send(token);
+
+  // El backend rechazó el token: intentar renovar una sola vez y reintentar.
+  if (auth && token && res.status === 401) {
+    const renewed = await refreshAccessToken();
+    if (renewed) {
+      res = await send(renewed);
+    } else if (!getRefreshToken()) {
+      clearSessionStorage();
     }
   }
-
-  const res = await fetch(url, {
-    method,
-    headers: requestHeaders,
-    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
-    cache,
-  });
 
   const raw: unknown = await res.json().catch(() => null);
 

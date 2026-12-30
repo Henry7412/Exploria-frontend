@@ -1,9 +1,9 @@
 import type { LandingPlan } from "@/features/plans/types/plans.types";
 
 export function planLabel(planName: string): string {
-  if (planName === "PLAN_FREE") return "PLAN FREE";
-  if (planName === "PLAN_WEEKLY") return "PLAN WEEKLY";
-  if (planName === "PLAN_MONTHLY") return "PLAN MONTHLY";
+  if (planName === "PLAN_FREE") return "Plan Gratuito";
+  if (planName === "PLAN_WEEKLY") return "Plan Semanal";
+  if (planName === "PLAN_MONTHLY") return "Plan Mensual";
   return planName;
 }
 
@@ -22,17 +22,23 @@ export function planStyle(planName: string): {
 }
 
 export function planFeatures(plan: LandingPlan): string[] {
+  if (plan.name === "PLAN_FREE") {
+    return [
+      "Incluido al crear tu cuenta",
+      "20 créditos de bienvenida",
+      "Solo consultas por texto",
+    ];
+  }
+
   const period =
     plan.period === "WEEKLY"
       ? `Duración: ${plan.duration} semana(s)`
       : `Duración: ${plan.duration} mes(es)`;
 
   const channel =
-    plan.name === "PLAN_FREE"
-      ? "Solo texto"
-      : plan.name === "PLAN_WEEKLY"
-        ? "Texto + Audio"
-        : "Texto + Audio + Imágenes";
+    plan.name === "PLAN_WEEKLY"
+      ? "Texto + Modo voz conversacional"
+      : "Texto + Voz + Análisis de imágenes";
 
   return [period, `Incluye ${plan.credits ?? 0} créditos`, channel];
 }

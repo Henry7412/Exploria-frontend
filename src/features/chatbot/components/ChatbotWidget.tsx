@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
-import { useChatbot } from "@/features/chatbot/hooks/useChatbot";
+import { ImagePlus, Sparkles } from "lucide-react";
+import { MAX_PENDING_IMAGES, useChatbot } from "@/features/chatbot/hooks/useChatbot";
 import ChatHeader from "./ChatHeader";
 import ChatInputBar from "./ChatInputBar";
 import ChatMessageList from "./ChatMessageList";
@@ -17,6 +17,18 @@ type ChatbotWidgetProps = {
   pendingPrompt?: string | null;
   onPromptConsumed?: () => void;
 };
+
+function normalizeImageFile(file: File, index: number): File {
+  if (file.name && file.name.trim()) return file;
+  const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+  return new File([file], `imagen-pegada-${index + 1}.${ext}`, {
+    type: file.type || "image/png",
+  });
+}
+
+function hasDraggedFiles(e: DragEvent): boolean {
+  return Array.from(e.dataTransfer?.types ?? []).includes("Files");
+}
 
 export default function ChatbotWidget({
   isOpen,
@@ -39,11 +51,119 @@ export default function ChatbotWidget({
   };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatPanelRef = useRef<HTMLDivElement | null>(null);
+  const dragCounterRef = useRef(0);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+
   const chat = useChatbot(open, pendingPrompt, onPromptConsumed);
+  const { handleSelectImages } = chat;
+
+  const attachFiles = useCallback(
+    (rawFiles: File[]) => {
+      if (rawFiles.length === 0) return;
+      const normalized = rawFiles.map((f, idx) => normalizeImageFile(f, idx));
+      if (handleSelectImages(normalized)) {
+        requestAnimationFrame(() => textInputRef.current?.focus());
+      }
+    },
+    [handleSelectImages]
+  );
 
   const handlePickImage = () => {
     if (chat.validateImagePick()) {
       fileInputRef.current?.click();
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const active = document.activeElement;
+      const isEditingOutsideChat =
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          (active as HTMLElement).isContentEditable) &&
+        (!chatPanelRef.current || !chatPanelRef.current.contains(active));
+
+      if (isEditingOutsideChat) return;
+
+      const clipboard = e.clipboardData;
+      if (!clipboard) return;
+
+      const pastedImages: File[] = [];
+
+      if (clipboard.items) {
+        for (const item of Array.from(clipboard.items)) {
+          if (item.kind === "file" && item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) pastedImages.push(file);
+          }
+        }
+      }
+
+      if (pastedImages.length === 0 && clipboard.files) {
+        for (const file of Array.from(clipboard.files)) {
+          if (file.type.startsWith("image/")) {
+            pastedImages.push(file);
+          }
+        }
+      }
+
+      if (pastedImages.length === 0) return;
+
+      e.preventDefault();
+      attachFiles(pastedImages);
+    };
+
+    window.addEventListener("paste", onWindowPaste);
+    return () => window.removeEventListener("paste", onWindowPaste);
+  }, [open, attachFiles]);
+
+  const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
+    if (!hasDraggedFiles(e)) return;
+    e.preventDefault();
+    dragCounterRef.current += 1;
+    setIsDraggingFiles(true);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!hasDraggedFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    if (!hasDraggedFiles(e)) return;
+    e.preventDefault();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setIsDraggingFiles(false);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    dragCounterRef.current = 0;
+    setIsDraggingFiles(false);
+
+    const droppedFiles: File[] = [];
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      droppedFiles.push(...Array.from(e.dataTransfer.files));
+    } else if (e.dataTransfer.items) {
+      for (const item of Array.from(e.dataTransfer.items)) {
+        if (item.kind === "file") {
+          const f = item.getAsFile();
+          if (f) droppedFiles.push(f);
+        }
+      }
+    }
+
+    if (droppedFiles.length > 0) {
+      attachFiles(droppedFiles);
     }
   };
 
@@ -52,13 +172,14 @@ export default function ChatbotWidget({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
         style={{ display: "none" }}
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
+          const files = e.target.files ? Array.from(e.target.files) : [];
           e.currentTarget.value = "";
-          void chat.handleSendImage(file);
+          if (files.length === 0) return;
+          attachFiles(files);
         }}
       />
 
@@ -105,6 +226,11 @@ export default function ChatbotWidget({
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={chatPanelRef}
+            onDragEnter={handleDragEnter}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
@@ -123,11 +249,11 @@ export default function ChatbotWidget({
           >
             <ChatHeader
               loading={chat.loading}
+              loadingStatus={chat.loadingStatus}
               recording={chat.recording}
+              voicePhase={chat.voicePhase}
               hasChatId={Boolean(chat.chatId)}
               onNewChat={() => void chat.handleNewChat()}
-              onPickImage={handlePickImage}
-              onToggleMic={() => void chat.handleMic()}
               onOpenPrefs={() => chat.setPrefsOpen(true)}
               onClose={() => setOpen(false)}
             />
@@ -136,32 +262,76 @@ export default function ChatbotWidget({
               messages={chat.messages}
               initializing={chat.initializing}
               loading={chat.loading}
+              loadingStatus={chat.loadingStatus}
+              speechSupported={chat.speechSupported}
+              speakingMessageId={chat.speakingMessageId}
               open={open}
+              onToggleSpeak={chat.handleToggleSpeakMessage}
               onSelectAction={(action) => void chat.sendAction(action)}
+              onTypingComplete={chat.markMessageTyped}
             />
 
             <ChatInputBar
               value={chat.input}
               canSend={chat.canSendText}
+              loading={chat.loading}
+              recording={chat.recording}
+              audioLevel={chat.audioLevel}
+              speechDetected={chat.speechDetected}
+              voiceModeActive={chat.voiceModeActive}
+              voicePhase={chat.voicePhase}
+              voiceAutoSpeak={chat.voiceAutoSpeak}
+              speechSupported={chat.speechSupported}
+              pendingImages={chat.pendingImages}
+              inputRef={textInputRef}
               onChange={chat.setInput}
               onSend={() => void chat.sendText()}
+              onPickImage={handlePickImage}
+              onToggleMic={() => void chat.handleMic()}
+              onSendVoiceNow={() => void chat.handleSendVoiceNow()}
+              onInterruptAndSpeak={() => void chat.handleInterruptAndSpeak()}
+              onToggleAutoSpeak={chat.handleToggleAutoSpeak}
+              onCancelRecording={chat.handleCancelRecording}
+              onRemoveImage={chat.removePendingImage}
             />
+
+            <ChatPreferencesModal
+              open={chat.prefsOpen}
+              saving={chat.savingPrefs}
+              canSave={Boolean(chat.chatId)}
+              isAuthenticated={chat.isAuthenticated}
+              prefsUserMode={chat.prefsUserMode}
+              prefs={chat.prefs}
+              onChangeUserMode={chat.setPrefsUserMode}
+              onChangePrefs={chat.setPrefs}
+              onSave={() => void chat.handleSavePreferences()}
+              onClose={() => chat.setPrefsOpen(false)}
+            />
+
+            <AnimatePresence>
+              {isDraggingFiles && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  className="pointer-events-none absolute inset-3 z-50 flex flex-col items-center justify-center rounded-[20px] border-2 border-dashed border-[#FE6E3C] bg-white/92 backdrop-blur-xs text-center px-6"
+                >
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FE6E3C]/10 text-[#FE6E3C]">
+                    <ImagePlus className="h-6 w-6" />
+                  </div>
+                  <p className="text-[14px] font-bold text-[#151415]">
+                    Suelta hasta {MAX_PENDING_IMAGES} imágenes aquí
+                  </p>
+                  <p className="mt-1 text-[12px] text-neutral-500">
+                    JPG, PNG o WEBP · Máx. 5 MB por imagen
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <ChatPreferencesModal
-        open={chat.prefsOpen}
-        saving={chat.savingPrefs}
-        canSave={Boolean(chat.chatId)}
-        isAuthenticated={chat.isAuthenticated}
-        prefsUserMode={chat.prefsUserMode}
-        prefs={chat.prefs}
-        onChangeUserMode={chat.setPrefsUserMode}
-        onChangePrefs={chat.setPrefs}
-        onSave={() => void chat.handleSavePreferences()}
-        onClose={() => chat.setPrefsOpen(false)}
-      />
     </>
   );
 }

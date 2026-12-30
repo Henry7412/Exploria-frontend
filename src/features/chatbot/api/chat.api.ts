@@ -7,8 +7,19 @@ import type {
   RecommendationResponse,
 } from "@/features/chatbot/types/chat.types";
 
-export async function getOrCreateChat(deviceId: string): Promise<{ _id: string }> {
-  const { data } = await httpRequest<{ chat: { _id: string } }>("/api/v1/landing/chat", {
+export type ChatSessionSummary = {
+  _id: string;
+  user?: boolean;
+  jobTitle?: string;
+  favoriteFoods?: string;
+  medicalConsiderations?: string;
+  funFact?: string;
+  perspectives?: string[];
+  voiceTones?: string[];
+};
+
+export async function getOrCreateChat(deviceId: string): Promise<ChatSessionSummary> {
+  const { data } = await httpRequest<{ chat: ChatSessionSummary }>("/api/v1/landing/chat", {
     method: "POST",
     auth: true,
     body: { deviceId },
@@ -63,12 +74,15 @@ export async function sendChatMessageMultipart(
   chatId: string,
   deviceId: string,
   value?: string,
-  file?: File
+  files?: File | File[]
 ): Promise<ChatMessage | undefined> {
   const form = new FormData();
   form.append("deviceId", deviceId);
   if (value && value.trim()) form.append("value", value.trim());
-  if (file) form.append("file", file);
+  const list = Array.isArray(files) ? files : files ? [files] : [];
+  for (const f of list) {
+    form.append("file", f);
+  }
 
   const { data } = await httpRequest<ChatMessage>(`/api/v1/landing/chat/${chatId}/message`, {
     method: "POST",
@@ -95,11 +109,17 @@ export async function newChat(deviceId: string): Promise<string> {
   return data.chat._id;
 }
 
-export async function sendAudioMessage(file: File): Promise<{ transcript: string }> {
+export type AudioTranscriptionResponse = {
+  transcript: string;
+  creditsCharged?: number;
+  remainingCredits?: number;
+};
+
+export async function sendAudioMessage(file: File): Promise<AudioTranscriptionResponse> {
   const form = new FormData();
   form.append("file", file);
 
-  const { data } = await httpRequest<{ transcript: string }>("/api/v1/landing/message/audio", {
+  const { data } = await httpRequest<AudioTranscriptionResponse>("/api/v1/landing/message/audio", {
     method: "POST",
     auth: true,
     body: form,

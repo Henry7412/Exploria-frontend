@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { FaFacebookF, FaInstagram } from "react-icons/fa";
+import BrandLogo from "@/shared/ui/BrandLogo";
 
 const QUICK_LINKS = [
   { label: "Inicio", href: "#inicio" },
@@ -58,13 +58,7 @@ export default function Footer({ onOpenChat }: FooterProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div className="max-w-[320px]">
             <div className="flex items-center gap-3 mb-4">
-              <Image
-                src="/assets/LogoFooter/Logo.svg"
-                alt="ExplorIA Logo"
-                width={150}
-                height={56}
-                className="h-auto w-auto"
-              />
+              <BrandLogo size="lg" />
             </div>
 
             <p className="text-gray-600 leading-[1.6] text-[14px]">
