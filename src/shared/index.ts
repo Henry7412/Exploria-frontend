@@ -5,10 +5,14 @@ export { ApiError, getErrorMessage } from "./lib/errors";
 export { formatPricePEN } from "./lib/format";
 export {
   getAccessToken,
+  getRefreshToken,
   setSessionStorage,
+  setSessionTokens,
   clearSessionStorage,
   getStoredUser,
   getOrCreateDeviceId,
+  hasValidSession,
+  isJwtExpired,
 } from "./lib/storage";
 export type { StoredUser } from "./lib/storage";
 export type { ApiEnvelope, Pagination } from "./types/api.types";

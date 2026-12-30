@@ -1,11 +1,22 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
 import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+import type { ReactNode } from "react";
+import { logoutApi } from "@/features/auth/api/auth.api";
+import {
+  AUTH_CHANGED_EVENT,
   clearSessionStorage,
   getAccessToken,
+  getRefreshToken,
   getStoredUser,
+  hasValidSession,
   setSessionStorage,
   type StoredUser,
 } from "@/shared/lib/storage";
@@ -19,18 +30,19 @@ type AuthContextValue = {
   token: string | null;
   user: StoredUser | null;
   isAuthenticated: boolean;
-  login: (token: string, user: StoredUser) => void;
+  login: (token: string, user: StoredUser, refreshToken?: string | null) => void;
   logout: () => void;
 };
 
 const SERVER_SNAPSHOT: SessionSnapshot = { token: null, user: null };
+const SESSION_CHECK_INTERVAL_MS = 60_000;
 
 let cachedSnapshot: SessionSnapshot | null = null;
-const listeners = new Set<() => void>();
 
 function readSnapshot(): SessionSnapshot {
-  const token = getAccessToken();
-  const user = getStoredUser();
+  const valid = hasValidSession();
+  const token = valid ? getAccessToken() : null;
+  const user = valid ? getStoredUser() : null;
 
   if (
     cachedSnapshot &&
@@ -45,25 +57,29 @@ function readSnapshot(): SessionSnapshot {
   return cachedSnapshot;
 }
 
-function emitChange(): void {
-  cachedSnapshot = null;
-  listeners.forEach((listener) => listener());
-}
-
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+  if (typeof window === "undefined") return () => {};
 
-  const onStorage = () => emitChange();
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-  }
+  const onChange = () => {
+    cachedSnapshot = null;
+    listener();
+  };
+
+  window.addEventListener("storage", onChange);
+  window.addEventListener(AUTH_CHANGED_EVENT, onChange);
 
   return () => {
-    listeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(AUTH_CHANGED_EVENT, onChange);
   };
+}
+
+/** Si hay datos de sesión guardados pero ya no son válidos, los elimina (adiós sesión fantasma). */
+function purgeExpiredSession(): void {
+  const hasStoredData = Boolean(getAccessToken() || getRefreshToken() || getStoredUser());
+  if (hasStoredData && !hasValidSession()) {
+    clearSessionStorage();
+  }
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,21 +87,39 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => SERVER_SNAPSHOT);
 
-  const login = useCallback((token: string, user: StoredUser) => {
-    setSessionStorage(token, user);
-    emitChange();
+  useEffect(() => {
+    purgeExpiredSession();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") purgeExpiredSession();
+    };
+
+    window.addEventListener("focus", purgeExpiredSession);
+    document.addEventListener("visibilitychange", onVisible);
+    const interval = window.setInterval(purgeExpiredSession, SESSION_CHECK_INTERVAL_MS);
+
+    return () => {
+      window.removeEventListener("focus", purgeExpiredSession);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const login = useCallback((token: string, user: StoredUser, refreshToken?: string | null) => {
+    setSessionStorage(token, user, refreshToken);
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = getRefreshToken();
     clearSessionStorage();
-    emitChange();
+    void logoutApi(refreshToken);
   }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       token: snapshot.token,
       user: snapshot.user,
-      isAuthenticated: Boolean(snapshot.token),
+      isAuthenticated: Boolean(snapshot.user),
       login,
       logout,
     }),

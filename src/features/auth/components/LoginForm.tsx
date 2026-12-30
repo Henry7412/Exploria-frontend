@@ -50,10 +50,14 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
         password: form.password,
       });
 
-      login(resp.accessToken, {
-        names: resp.user.names,
-        lastNames: resp.user.lastNames,
-      });
+      login(
+        resp.accessToken,
+        {
+          names: resp.user.names,
+          lastNames: resp.user.lastNames,
+        },
+        resp.refreshToken
+      );
 
       onClose();
       router.push("/");

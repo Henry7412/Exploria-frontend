@@ -54,3 +54,16 @@ export async function resetPasswordApi(payload: ResetPasswordPayload) {
 
   return { message, data };
 }
+
+/** Revoca el refresh token en el servidor. Nunca lanza: el cierre local no debe bloquearse. */
+export async function logoutApi(refreshToken: string | null): Promise<void> {
+  if (!refreshToken) return;
+  try {
+    await httpRequest<{ ok: boolean }>("/api/v1/auth/logout", {
+      method: "POST",
+      body: { refreshToken },
+    });
+  } catch {
+    // ignorar: la sesión local se limpia igualmente
+  }
+}

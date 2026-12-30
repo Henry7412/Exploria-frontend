@@ -29,6 +29,7 @@ export type LoginPayload = {
 
 export type LoginResponse = {
   accessToken: string;
+  refreshToken?: string;
   user: {
     names: string;
     lastNames: string;
