@@ -68,8 +68,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     NAV_ITEMS.find((item) => item.match.some((m) => pathname === m)) ?? NAV_ITEMS[0];
 
   const handleLogout = () => {
+    setSidebarOpen(false);
     logout();
-    router.push("/");
+    router.replace("/");
   };
 
   const renderSidebar = (isCompact: boolean, isMobileDrawer: boolean) => (

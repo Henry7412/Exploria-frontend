@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Zap } from "lucide-react";
+import { useI18n } from "@/shared/i18n";
 import { getErrorMessage } from "@/shared/lib/errors";
 import InputField from "@/shared/ui/InputField";
 import { registerApi } from "@/features/auth/api/auth.api";
@@ -28,6 +29,8 @@ type WelcomeState = {
 export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }: Props) {
   const router = useRouter();
   const { login } = useAuth();
+  const { messages, format } = useI18n();
+  const t = messages.auth.register;
 
   const [form, setForm] = useState<RegisterPayload>({
     names: "",
@@ -46,15 +49,13 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
   };
 
   const validate = () => {
-    if (form.names.trim().length < 3) return "Nombres: mínimo 3 caracteres.";
-    if (form.lastNames.trim().length < 3) return "Apellidos: mínimo 3 caracteres.";
+    if (form.names.trim().length < 3) return t.errNames;
+    if (form.lastNames.trim().length < 3) return t.errLastNames;
     const cleanUsername = form.username.trim().toLowerCase();
-    if (!USERNAME_REGEX.test(cleanUsername)) {
-      return 'Usuario inválido: usa 3 a 30 caracteres (letras, números, ".", "_" o "-").';
-    }
+    if (!USERNAME_REGEX.test(cleanUsername)) return t.errUsername;
     const cleanEmail = form.email.trim().toLowerCase();
-    if (!EMAIL_REGEX.test(cleanEmail)) return "Ingresa un correo electrónico válido.";
-    if (form.password.trim().length < 6) return "Contraseña: mínimo 6 caracteres.";
+    if (!EMAIL_REGEX.test(cleanEmail)) return t.errEmail;
+    if (form.password.trim().length < 6) return t.errPassword;
     return null;
   };
 
@@ -105,7 +106,7 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
         autoLoggedIn,
       });
     } catch (err: unknown) {
-      setError(getErrorMessage(err, "Ocurrió un error."));
+      setError(getErrorMessage(err, t.errGeneric));
     } finally {
       setLoading(false);
     }
@@ -136,24 +137,23 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
         </div>
 
         <h1 className="text-[24px] font-extrabold text-[#151415] leading-tight">
-          Bienvenido a ExplorIA, {welcome.firstName}
+          {format(t.welcomeTitle, { firstName: welcome.firstName })}
         </h1>
 
         <p className="text-sm text-black/65 mt-2 max-w-[90%] mx-auto">
           {welcome.autoLoggedIn
-            ? `Tu cuenta (@${welcome.username}) fue creada y ya iniciamos tu sesión.`
-            : `Tu cuenta (@${welcome.username}) fue creada correctamente.`}
+            ? format(t.welcomeAuto, { username: welcome.username })
+            : format(t.welcomeCreated, { username: welcome.username })}
         </p>
 
         {welcome.welcomeCredits > 0 && (
           <div className="mt-6 rounded-2xl border border-neutral-200 bg-white px-5 py-4 shadow-[0_6px_20px_rgba(0,0,0,0.05)]">
             <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-100 px-3.5 py-1.5 text-[13px] font-bold text-[#151415]">
               <Zap className="h-4 w-4 text-amber-500" />
-              <span>{welcome.welcomeCredits} créditos de bienvenida acreditados</span>
+              <span>{format(t.welcomeCreditsBadge, { count: welcome.welcomeCredits })}</span>
             </div>
             <p className="mt-2.5 text-[12.5px] text-neutral-600 leading-relaxed">
-              Ya puedes consultar rutas, enviar fotos o pedir recomendaciones personalizadas en el
-              asistente turístico.
+              {t.welcomeCreditsDesc}
             </p>
           </div>
         )}
@@ -170,7 +170,7 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
             }}
             className="bg-[#FE6E3C] text-white font-semibold text-[14px] hover:opacity-95 transition cursor-pointer"
           >
-            {welcome.autoLoggedIn ? "Empezar a explorar" : "Iniciar sesión ahora"}
+            {welcome.autoLoggedIn ? t.startExploring : t.loginNow}
           </button>
         </div>
       </div>
@@ -182,26 +182,28 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
   return (
     <div className="w-full">
       <div className="text-center mb-7">
-        <h1 className="text-[26px] font-extrabold text-[#FE6E3C]">¡Únete a ExplorIA!</h1>
-        <p className="text-sm text-black/70 mt-2 max-w-[90%] mx-auto">
-          Regístrate para guardar preferencias y acceder al chatbot turístico.
-        </p>
+        <h1 className="text-[26px] font-extrabold text-[#FE6E3C]">{t.title}</h1>
+        <p className="text-sm text-black/70 mt-2 max-w-[90%] mx-auto">{t.subtitle}</p>
       </div>
 
       {error && (
         <p className="text-center text-[13px] text-red-600 font-medium -mt-2 mb-3">{error}</p>
       )}
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-5">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div className={fieldWrap}>
-            <InputField value={form.names} onChange={onChange("names")} placeholder="Nombres" />
+            <InputField
+              value={form.names}
+              onChange={onChange("names")}
+              placeholder={t.namesPlaceholder}
+            />
           </div>
           <div className={fieldWrap}>
             <InputField
               value={form.lastNames}
               onChange={onChange("lastNames")}
-              placeholder="Apellidos"
+              placeholder={t.lastNamesPlaceholder}
             />
           </div>
         </div>
@@ -210,7 +212,7 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
           <InputField
             value={form.username}
             onChange={onChange("username")}
-            placeholder="Nombre de usuario (ej. juan.perez)"
+            placeholder={t.usernamePlaceholder}
           />
         </div>
 
@@ -219,7 +221,7 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
             type="email"
             value={form.email}
             onChange={onChange("email")}
-            placeholder="Correo electrónico"
+            placeholder={t.emailPlaceholder}
           />
         </div>
 
@@ -228,7 +230,7 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
             type="password"
             value={form.password}
             onChange={onChange("password")}
-            placeholder="Contraseña (mínimo 6 caracteres)"
+            placeholder={t.passwordPlaceholder}
           />
         </div>
 
@@ -244,19 +246,19 @@ export default function RegisterForm({ redirectTo = "/", onOpenLogin, onClose }:
             }}
             className="bg-[#FE6E3C] text-white font-semibold text-[14px] hover:opacity-95 disabled:opacity-60 transition"
           >
-            {loading ? "Registrando..." : "REGISTRARME"}
+            {loading ? t.submittingBtn : t.submitBtn}
           </button>
         </div>
 
         <p className="text-sm text-black/60 text-center pt-1">
-          ¿Ya tienes una cuenta?{" "}
+          {t.hasAccount}{" "}
           <button
             type="button"
             onClick={onOpenLogin}
             className="text-[#FE6E3C] font-semibold hover:underline transition bg-transparent border-none outline-none"
             style={{ padding: 0 }}
           >
-            Inicia sesión aquí
+            {t.loginLink}
           </button>
         </p>
       </form>

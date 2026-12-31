@@ -1,248 +1,272 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Sparkles, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, BookOpen, Sparkles, UtensilsCrossed } from "lucide-react";
+import { getGastronomySlugById } from "@/features/guide/data/guide.catalog";
+import { SaveToRouteButton } from "@/features/route-planner";
+import { useI18n } from "@/shared/i18n";
 
-type DishCategory = "Todos" | "Platos bandera" | "Bebidas";
+type DishCategoryKey = "all" | "flagship" | "drinks";
+type DishItemKey = "ceviche" | "lomo" | "pisco" | "chicha";
 
 type Dish = {
+  id: DishItemKey;
   title: string;
   subtitle: string;
   tag: string;
-  category: Exclude<DishCategory, "Todos">;
+  category: Exclude<DishCategoryKey, "all">;
   image: string;
   prompt: string;
 };
 
-const DISH_CATEGORIES: DishCategory[] = ["Todos", "Platos bandera", "Bebidas"];
+const DISH_CATEGORY_KEYS: DishCategoryKey[] = ["all", "flagship", "drinks"];
 
-const DISHES: Dish[] = [
-  {
-    title: "Ceviche",
-    subtitle: "Plato bandera de Lima: pesca fresca del Pacífico curada en limón con ají limo.",
-    tag: "Imperdible",
-    category: "Platos bandera",
-    image: "/assets/Gastronomia/ceviche.jpg",
-    prompt: "¿Dónde me recomiendas comer el mejor ceviche tradicional en Lima?",
-  },
-  {
-    title: "Lomo Saltado",
-    subtitle: "Obra maestra de la fusión chifa, salteado al wok entre Perú y Asia.",
-    tag: "Fusión criolla",
-    category: "Platos bandera",
-    image: "/assets/Gastronomia/lomoSaltado.jpg",
-    prompt: "Recomiéndame restaurantes tradicionales en Lima para probar un buen Lomo Saltado",
-  },
-  {
-    title: "Pisco Sour",
-    subtitle: "El cóctel nacional del Perú, equilibrado, aromático y perfecto para brindar.",
-    tag: "Cóctel icónico",
-    category: "Bebidas",
-    image: "/assets/Gastronomia/pisco.jpg",
-    prompt: "¿Cuáles son los mejores bares históricos en Lima para tomar un auténtico Pisco Sour?",
-  },
-  {
-    title: "Chicha Morada",
-    subtitle: "Refrescante bebida ancestral de maíz morado, piña, canela y limón.",
-    tag: "Tradición",
-    category: "Bebidas",
-    image: "/assets/Gastronomia/chichaMorada.png",
-    prompt: "Cuéntame sobre la Chicha Morada y qué platos limeños combinan mejor con ella",
-  },
+const DISH_CONFIG: Array<{
+  id: DishItemKey;
+  category: Exclude<DishCategoryKey, "all">;
+  image: string;
+}> = [
+  { id: "ceviche", category: "flagship", image: "/assets/Gastronomia/ceviche.jpg" },
+  { id: "lomo", category: "flagship", image: "/assets/Gastronomia/lomoSaltado.jpg" },
+  { id: "pisco", category: "drinks", image: "/assets/Gastronomia/pisco.jpg" },
+  { id: "chicha", category: "drinks", image: "/assets/Gastronomia/chichaMorada.png" },
 ];
 
 type GastronomySectionProps = {
   onAskAssistant: (prompt?: string) => void;
 };
 
-function DishCard({ dish, onAsk }: { dish: Dish; onAsk: (prompt: string) => void }) {
+function BentoDishCard({
+  dish,
+  featured,
+  featuredBadge,
+  whereToTry,
+  askAria,
+  onAsk,
+}: {
+  dish: Dish;
+  featured: boolean;
+  featuredBadge: string;
+  whereToTry: string;
+  askAria: string;
+  onAsk: (prompt: string) => void;
+}) {
+  const slug = getGastronomySlugById(dish.id);
+
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, scale: 0.96 }}
+      initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.96 }}
+      exit={{ opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.3 }}
       onClick={() => onAsk(dish.prompt)}
-      className="group relative w-full h-[260px] sm:h-[280px] rounded-[24px] overflow-hidden shadow-[0_14px_34px_rgba(0,0,0,0.14)] cursor-pointer"
+      className={`group relative w-full rounded-[26px] overflow-hidden border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.4)] cursor-pointer ${
+        featured ? "lg:row-span-2 min-h-[340px] lg:min-h-[540px]" : "min-h-[255px]"
+      }`}
     >
       <Image
         src={dish.image}
         alt={dish.title}
         fill
-        className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/15 transition-opacity duration-300 group-hover:from-black/90" />
 
-      <div className="absolute top-4 left-4 z-20">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 px-3 py-1 text-[11.5px] font-medium text-white">
+      <div className="absolute top-4 left-4 right-4 z-20 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 px-3 py-1 text-[11.5px] font-medium text-white">
           <UtensilsCrossed className="w-3 h-3 text-[#FE6E3C]" />
           {dish.tag}
         </span>
+
+        <div className="flex items-center gap-1.5">
+          {featured && (
+            <span className="rounded-full bg-[#FE6E3C] px-3 py-1 text-[11px] font-bold text-white shadow-md">
+              {featuredBadge}
+            </span>
+          )}
+
+          <SaveToRouteButton
+            variant="card"
+            item={{
+              id: `gastronomy:${slug}`,
+              slug,
+              kind: "gastronomy",
+              title: dish.title,
+              subtitle: dish.subtitle,
+              meta: dish.tag,
+              image: dish.image,
+              prompt: dish.prompt,
+            }}
+          />
+        </div>
       </div>
 
-      <div className="absolute inset-x-4 bottom-4 z-20">
-        <div className="rounded-2xl bg-white/85 backdrop-blur-xl px-4 py-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.28)] flex items-center justify-between gap-3 transition-transform duration-300 group-hover:-translate-y-1">
-          <div className="min-w-0">
-            <h4 className="font-bold text-[16px] sm:text-[17px] text-[#151415] leading-tight truncate">
-              {dish.title}
-            </h4>
-            <p
-              className="mt-0.5 text-[12.5px] text-neutral-700 leading-snug line-clamp-1"
-              title={dish.subtitle}
-            >
-              {dish.subtitle}
-            </p>
-            <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#FE6E3C]">
-              <Sparkles className="w-3 h-3" />
-              Dónde probarlo con ExplorIA
-            </span>
-          </div>
-
-          <button
-            type="button"
-            aria-label={`Preguntar sobre ${dish.title}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onAsk(dish.prompt);
-            }}
-            className="w-[40px] h-[40px] flex items-center justify-center rounded-full bg-[#FE6E3C] text-white group-hover:scale-110 transition-transform shrink-0 cursor-pointer shadow-[0_6px_16px_rgba(254,110,60,0.4)]"
+      <div className="absolute inset-x-5 bottom-5 z-20 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h4
+            className={`font-extrabold text-white leading-tight ${
+              featured ? "text-[26px] sm:text-[32px]" : "text-[20px] sm:text-[22px]"
+            }`}
           >
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            {dish.title}
+          </h4>
+          <p
+            className={`mt-1.5 text-white/80 leading-relaxed ${
+              featured ? "text-[14px] max-w-md" : "text-[13px] line-clamp-2"
+            }`}
+          >
+            {dish.subtitle}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#FE6E3C] group-hover:translate-x-0.5 transition-transform">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{whereToTry}</span>
+            </span>
+            <Link
+              href={`/gastronomia/${slug}`}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-white/85 hover:text-white underline-offset-2 hover:underline"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Ver guía</span>
+            </Link>
+          </div>
         </div>
+
+        <button
+          type="button"
+          aria-label={askAria}
+          onClick={(e) => {
+            e.stopPropagation();
+            onAsk(dish.prompt);
+          }}
+          className="w-[42px] h-[42px] flex items-center justify-center rounded-full bg-white text-[#151415] group-hover:bg-[#FE6E3C] group-hover:text-white group-hover:scale-105 transition shrink-0 cursor-pointer shadow-lg"
+        >
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </div>
     </motion.article>
   );
 }
 
 export default function GastronomySection({ onAskAssistant }: GastronomySectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState<DishCategory>("Todos");
+  const { messages, format } = useI18n();
+  const t = messages.gastronomy;
+  const [selectedCategory, setSelectedCategory] = useState<DishCategoryKey>("all");
+
+  const dishes = useMemo<Dish[]>(
+    () =>
+      DISH_CONFIG.map((cfg) => ({
+        id: cfg.id,
+        category: cfg.category,
+        image: cfg.image,
+        ...t.items[cfg.id],
+      })),
+    [t]
+  );
 
   const filteredDishes =
-    selectedCategory === "Todos" ? DISHES : DISHES.filter((d) => d.category === selectedCategory);
+    selectedCategory === "all" ? dishes : dishes.filter((d) => d.category === selectedCategory);
+
+  const showBentoLayout = selectedCategory === "all";
 
   return (
-    <div className="w-full bg-[#FAF9F7]">
-      {/* INTRO GASTRONOMÍA */}
-      <section
-        id="gastronomia"
-        className="w-full flex justify-center py-16 sm:py-24 scroll-mt-[80px]"
-      >
-        <div className="w-full max-w-[1200px] px-4 sm:px-6 lg:px-10">
-          <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.55 }}
-              className="max-w-xl"
-            >
-              <p className="text-[#FE6E3C] text-[14px] font-bold uppercase mb-2 tracking-[0.2em]">
-                Gastronomía
-              </p>
+    <section
+      id="gastronomia"
+      className="w-full bg-[#151415] text-white py-16 sm:py-24 scroll-mt-[76px] relative overflow-hidden"
+    >
+      {/* Brillo ambiental sutil */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 h-[360px] w-[360px] rounded-full bg-[#FE6E3C]/12 blur-[120px]"
+      />
 
-              <h2 className="text-[#151415] text-[28px] sm:text-[36px] font-extrabold leading-[1.18] mb-4">
-                Un viaje de sabores que <span className="text-[#FE6E3C]">conquistó al mundo</span>
-              </h2>
-
-              <p className="text-neutral-600 text-[15px] leading-[1.75]">
-                Cada plato es un destino en sí mismo. Ingredientes milenarios del mar y los Andes se
-                encuentran con técnicas globales, creando una cocina única. Pídele a ExplorIA
-                recomendaciones según tu presupuesto, distrito o preferencias alimenticias.
-              </p>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onAskAssistant(
-                    "Ármame una ruta gastronómica por Lima con platos típicos y lugares recomendados"
-                  )
-                }
-                className="mt-6 h-[44px] px-5 rounded-full bg-[#FE6E3C] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 shadow-[0_8px_22px_rgba(254,110,60,0.3)] hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
-              >
-                <UtensilsCrossed className="w-4 h-4" />
-                <span>Pedir ruta gastronómica a ExplorIA</span>
-              </button>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.55 }}
-              className="relative w-full max-w-[520px] mx-auto h-[270px] sm:h-[340px]"
-            >
-              <div className="absolute top-0 right-0 w-[86%] h-[78%] rounded-[24px] shadow-[0_12px_45px_rgba(0,0,0,0.16)] overflow-hidden">
-                <Image
-                  src="/assets/Gastronomia/causa.jpg"
-                  alt="Causa limeña gourmet"
-                  fill
-                  className="object-cover hover:scale-105 transition-transform duration-700"
-                />
-              </div>
-
-              <div className="absolute bottom-0 left-0 bg-white rounded-[26px] shadow-[0_12px_32px_rgba(0,0,0,0.14)] p-[6px] w-[75%]">
-                <div className="relative w-full h-[180px] sm:h-[220px] overflow-hidden rounded-[20px]">
-                  <Image
-                    src="/assets/Gastronomia/Anticucho.jpg"
-                    alt="Anticucho peruano"
-                    fill
-                    className="object-cover hover:scale-105 transition-transform duration-700"
-                  />
-                </div>
-              </div>
-            </motion.div>
+      <div className="relative z-10 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
+        {/* Cabecera editorial oscura */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+          <div className="max-w-2xl">
+            <p className="text-[#FE6E3C] text-[13px] font-bold uppercase tracking-[0.2em] mb-2.5">
+              {t.eyebrow}
+            </p>
+            <h2 className="text-[30px] sm:text-[40px] font-extrabold leading-[1.14] tracking-tight text-white">
+              {t.titleStart} <span className="text-[#FE6E3C]">{t.titleHighlight}</span>
+            </h2>
+            <p className="mt-4 text-[15px] text-white/70 leading-[1.7]">{t.description}</p>
           </div>
-        </div>
-      </section>
 
-      {/* SABORES IMPERDIBLES */}
-      <section className="w-full flex justify-center pb-20 sm:pb-24">
-        <div className="w-full max-w-[1200px] px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-            <div>
-              <p className="text-[#FE6E3C] text-[13px] font-bold uppercase tracking-[0.2em] mb-1.5">
-                Sabores imperdibles
-              </p>
-              <h3 className="text-[#151415] text-[24px] sm:text-[32px] font-extrabold">
-                El alma de Lima servida en un plato
-              </h3>
-            </div>
+          <div className="flex flex-col items-start lg:items-end gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => onAskAssistant(t.ctaPrompt)}
+              className="h-[46px] px-6 rounded-full bg-[#FE6E3C] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 shadow-[0_10px_28px_rgba(254,110,60,0.35)] hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
+            >
+              <UtensilsCrossed className="w-4 h-4" />
+              <span>{t.ctaBtn}</span>
+            </button>
 
             <div className="flex flex-wrap gap-2">
-              {DISH_CATEGORIES.map((category) => {
-                const isActive = selectedCategory === category;
+              {DISH_CATEGORY_KEYS.map((categoryKey) => {
+                const isActive = selectedCategory === categoryKey;
                 return (
                   <button
-                    key={category}
+                    key={categoryKey}
                     type="button"
-                    onClick={() => setSelectedCategory(category)}
-                    className={`h-[38px] px-4 rounded-full text-[13px] font-semibold transition cursor-pointer ${
+                    onClick={() => setSelectedCategory(categoryKey)}
+                    className={`h-[36px] px-4 rounded-full text-[12.5px] font-semibold transition cursor-pointer ${
                       isActive
-                        ? "bg-[#FE6E3C] text-white shadow-[0_6px_18px_rgba(254,110,60,0.3)]"
-                        : "bg-white border border-neutral-200 text-neutral-700 hover:border-[#FE6E3C]/50"
+                        ? "bg-white text-[#151415]"
+                        : "bg-white/10 text-white/80 hover:bg-white/18 border border-white/10"
                     }`}
                   >
-                    {category}
+                    {t.categories[categoryKey]}
                   </button>
                 );
               })}
             </div>
           </div>
-
-          <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <AnimatePresence mode="popLayout">
-              {filteredDishes.map((dish) => (
-                <DishCard key={dish.title} dish={dish} onAsk={onAskAssistant} />
-              ))}
-            </AnimatePresence>
-          </motion.div>
         </div>
-      </section>
-    </div>
+
+        {/* Bento Grid asimétrico en modo Todos, 2 columnas equilibradas en filtros */}
+        <motion.div
+          layout
+          className={
+            showBentoLayout
+              ? "grid grid-cols-1 lg:grid-cols-12 gap-5"
+              : "grid grid-cols-1 sm:grid-cols-2 gap-5"
+          }
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredDishes.map((dish, idx) => {
+              const isHero = showBentoLayout && idx === 0;
+              const colClass = showBentoLayout
+                ? idx === 0
+                  ? "lg:col-span-6 lg:row-span-2"
+                  : idx === 1
+                    ? "lg:col-span-6"
+                    : "lg:col-span-3"
+                : "";
+
+              return (
+                <div key={dish.id} className={`min-w-0 ${colClass}`}>
+                  <BentoDishCard
+                    dish={dish}
+                    featured={isHero}
+                    featuredBadge={t.featuredBadge}
+                    whereToTry={t.whereToTry}
+                    askAria={format(t.askAboutAria, { title: dish.title })}
+                    onAsk={onAskAssistant}
+                  />
+                </div>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
+      </div>
+    </section>
   );
 }

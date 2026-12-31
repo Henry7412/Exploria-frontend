@@ -15,16 +15,17 @@ export default function LoginModal({ open, onClose, onOpenRegister, onOpenForgot
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/90 z-[99998]" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/90 z-[150]" onClick={onClose} />
 
       <div
         className="
-          fixed z-[99999]
+          fixed z-[155]
           top-1/2 left-1/2
           -translate-x-1/2 -translate-y-1/2
-          w-full max-w-[520px]
+          w-[calc(100vw-24px)] max-w-[500px]
+          max-h-[90dvh] overflow-y-auto
           bg-[#F8F8F8]
-          rounded-[28px]
+          rounded-[24px] sm:rounded-[28px]
           shadow-[0_30px_120px_rgba(0,0,0,0.45)]
         "
         onClick={(e) => e.stopPropagation()}
@@ -33,15 +34,15 @@ export default function LoginModal({ open, onClose, onOpenRegister, onOpenForgot
           onClick={onClose}
           aria-label="Cerrar"
           className="
-            absolute top-[18px] right-[18px]
-            w-7 h-7 flex items-center justify-center
-            rounded-full bg-transparent hover:bg-black/10 border-none
+            absolute top-[16px] right-[16px]
+            w-8 h-8 flex items-center justify-center
+            rounded-full bg-transparent hover:bg-black/10 border-none cursor-pointer
           "
         >
           <X className="w-[20px] h-[20px] text-[#FE6E3C]" />
         </button>
 
-        <div className="px-12 py-12">
+        <div className="px-6 py-9 sm:px-11 sm:py-11">
           <LoginForm
             onOpenRegister={onOpenRegister}
             onClose={onClose}

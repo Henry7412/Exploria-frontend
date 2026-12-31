@@ -63,6 +63,15 @@ export type PendingChatImage = {
   previewUrl: string;
 };
 
+export type ChatHistoryItem = {
+  _id: string;
+  title: string;
+  lastMessagePreview: string;
+  messageCount: number;
+  lastActivityAt: string;
+  createdAt: string;
+};
+
 export type ChatHistoryResponse = {
   items: ChatMessage[];
   pagination: Pagination;

@@ -1,6 +1,11 @@
 import type { LandingPlan } from "@/features/plans/types/plans.types";
+import { interpolate, type Messages } from "@/shared/i18n";
 
-export function planLabel(planName: string): string {
+export function planLabel(planName: string, messages?: Messages): string {
+  if (messages) {
+    const names = messages.plans.names as Record<string, string>;
+    if (names[planName]) return names[planName];
+  }
   if (planName === "PLAN_FREE") return "Plan Gratuito";
   if (planName === "PLAN_WEEKLY") return "Plan Semanal";
   if (planName === "PLAN_MONTHLY") return "Plan Mensual";
@@ -21,24 +26,19 @@ export function planStyle(planName: string): {
   return { bg: "bg-[#FE6E3C]", text: "text-white", highlight: true };
 }
 
-export function planFeatures(plan: LandingPlan): string[] {
+export function planFeatures(plan: LandingPlan, messages: Messages): string[] {
+  const f = messages.plans.features;
+
   if (plan.name === "PLAN_FREE") {
-    return [
-      "Incluido al crear tu cuenta",
-      "20 créditos de bienvenida",
-      "Solo consultas por texto",
-    ];
+    return [f.freeIncluded, f.freeWelcomeCredits, f.freeTextOnly];
   }
 
   const period =
     plan.period === "WEEKLY"
-      ? `Duración: ${plan.duration} semana(s)`
-      : `Duración: ${plan.duration} mes(es)`;
+      ? interpolate(f.durationWeeks, { count: plan.duration })
+      : interpolate(f.durationMonths, { count: plan.duration });
 
-  const channel =
-    plan.name === "PLAN_WEEKLY"
-      ? "Texto + Modo voz conversacional"
-      : "Texto + Voz + Análisis de imágenes";
+  const channel = plan.name === "PLAN_WEEKLY" ? f.channelWeekly : f.channelMonthly;
 
-  return [period, `Incluye ${plan.credits ?? 0} créditos`, channel];
+  return [period, interpolate(f.includesCredits, { count: plan.credits ?? 0 }), channel];
 }

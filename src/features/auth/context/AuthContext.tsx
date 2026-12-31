@@ -6,10 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
 import { logoutApi } from "@/features/auth/api/auth.api";
+import { useI18n } from "@/shared/i18n";
 import {
   AUTH_CHANGED_EVENT,
   clearSessionStorage,
@@ -21,6 +24,7 @@ import {
   setSessionStorage,
   type StoredUser,
 } from "@/shared/lib/storage";
+import { useToast } from "@/shared/ui/ToastProvider";
 
 type SessionSnapshot = {
   token: string | null;
@@ -32,6 +36,7 @@ type AuthContextValue = {
   user: StoredUser | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isLoggingOut: boolean;
   login: (token: string, user: StoredUser, refreshToken?: string | null) => void;
   logout: () => void;
 };
@@ -85,46 +90,93 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Si hay datos de sesión guardados pero ya no son válidos, los elimina (adiós sesión fantasma). */
-function purgeExpiredSession(): void {
+/** Devuelve true si había una sesión guardada que acaba de purgarse por expiración. */
+function purgeExpiredSession(): boolean {
   const hasStoredData = Boolean(getAccessToken() || getRefreshToken() || getStoredUser());
   if (hasStoredData && !hasValidSession()) {
     clearSessionStorage();
+    return true;
   }
+  return false;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => SERVER_SNAPSHOT);
+  const { showToast } = useToast();
+  const { messages } = useI18n();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const logoutTimerRef = useRef<number | null>(null);
+  const messagesRef = useRef(messages);
 
   useEffect(() => {
-    purgeExpiredSession();
+    messagesRef.current = messages;
+  }, [messages]);
+
+  useEffect(() => {
+    const checkExpiration = () => {
+      if (purgeExpiredSession()) {
+        const t = messagesRef.current.auth.toast;
+        showToast({
+          title: t.sessionExpiredTitle,
+          description: t.sessionExpiredDesc,
+          tone: "info",
+        });
+      }
+    };
+
+    checkExpiration();
 
     const onVisible = () => {
-      if (document.visibilityState === "visible") purgeExpiredSession();
+      if (document.visibilityState === "visible") checkExpiration();
     };
 
-    window.addEventListener("focus", purgeExpiredSession);
+    window.addEventListener("focus", checkExpiration);
     document.addEventListener("visibilitychange", onVisible);
-    const interval = window.setInterval(purgeExpiredSession, SESSION_CHECK_INTERVAL_MS);
+    const interval = window.setInterval(checkExpiration, SESSION_CHECK_INTERVAL_MS);
 
     return () => {
-      window.removeEventListener("focus", purgeExpiredSession);
+      window.removeEventListener("focus", checkExpiration);
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(interval);
+      if (logoutTimerRef.current) {
+        window.clearTimeout(logoutTimerRef.current);
+      }
     };
-  }, []);
+  }, [showToast]);
 
   const login = useCallback((token: string, user: StoredUser, refreshToken?: string | null) => {
+    if (logoutTimerRef.current) {
+      window.clearTimeout(logoutTimerRef.current);
+      logoutTimerRef.current = null;
+    }
+    setIsLoggingOut(false);
     setSessionStorage(token, user, refreshToken);
   }, []);
 
   const logout = useCallback(() => {
     const refreshToken = getRefreshToken();
+    setIsLoggingOut(true);
     clearSessionStorage();
     void logoutApi(refreshToken);
-  }, []);
+
+    const t = messagesRef.current.auth.toast;
+    showToast({
+      title: t.logoutTitle,
+      description: t.logoutDesc,
+      tone: "logout",
+    });
+
+    if (logoutTimerRef.current) {
+      window.clearTimeout(logoutTimerRef.current);
+    }
+    logoutTimerRef.current = window.setTimeout(() => {
+      logoutTimerRef.current = null;
+      setIsLoggingOut(false);
+    }, 900);
+  }, [showToast]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -132,10 +184,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: snapshot.user,
       isAuthenticated: Boolean(snapshot.user),
       isAdmin: snapshot.user?.role === "ADMIN",
+      isLoggingOut,
       login,
       logout,
     }),
-    [snapshot.token, snapshot.user, login, logout]
+    [snapshot.token, snapshot.user, isLoggingOut, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

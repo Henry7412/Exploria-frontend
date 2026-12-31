@@ -18,7 +18,7 @@ export default function WhatsappWidget({
   position = "bottom-right",
 }: Props) {
   const href = buildWaLink(phoneE164, message);
-  const pos = position === "bottom-left" ? "left-4 sm:left-6" : "right-4 sm:right-6";
+  const pos = position === "bottom-left" ? "left-3 sm:left-6" : "right-3 sm:right-6";
 
   return (
     <a
@@ -27,10 +27,10 @@ export default function WhatsappWidget({
       rel="noreferrer"
       aria-label="Abrir WhatsApp"
       className={[
-        "fixed z-[9999]",
-        "bottom-24",
+        "fixed z-[75]",
+        "bottom-[76px] sm:bottom-24",
         pos,
-        "w-[56px] h-[56px]",
+        "w-12 h-12 sm:w-[56px] sm:h-[56px]",
         "rounded-full",
         "shadow-lg",
         "flex items-center justify-center",
@@ -38,7 +38,7 @@ export default function WhatsappWidget({
         "hover:scale-105 transition-transform",
       ].join(" ")}
     >
-      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg className="w-6 h-6 sm:w-[26px] sm:h-[26px]" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <path
           fill="white"
           d="M19.11 17.73c-.28-.14-1.63-.8-1.88-.9-.25-.09-.43-.14-.61.14-.18.28-.7.9-.86 1.08-.16.18-.32.21-.6.07-.28-.14-1.17-.43-2.23-1.36-.82-.72-1.38-1.6-1.54-1.88-.16-.28-.02-.43.12-.57.12-.12.28-.32.42-.48.14-.16.18-.28.28-.46.09-.18.04-.35-.02-.5-.07-.14-.61-1.46-.83-2-.22-.53-.44-.46-.61-.47h-.52c-.18 0-.46.07-.7.35-.25.28-.93.91-.93 2.2 0 1.29.95 2.54 1.08 2.72.14.18 1.87 2.85 4.54 4 2.67 1.15 2.67.77 3.15.72.48-.05 1.54-.63 1.76-1.24.22-.61.22-1.14.16-1.24-.07-.11-.25-.18-.53-.32z"

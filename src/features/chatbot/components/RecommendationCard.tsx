@@ -1,11 +1,15 @@
+"use client";
+
 import { safeExternalUrl } from "@/features/chatbot/lib/chat.mappers";
 import type { Recommendation } from "@/features/chatbot/types/chat.types";
+import { useI18n } from "@/shared/i18n";
 
 type RecommendationCardProps = {
   recommendation: Recommendation;
 };
 
 export default function RecommendationCard({ recommendation }: RecommendationCardProps) {
+  const { messages } = useI18n();
   const safeHref = recommendation.link ? safeExternalUrl(recommendation.link) : null;
 
   return (
@@ -39,7 +43,7 @@ export default function RecommendationCard({ recommendation }: RecommendationCar
           rel="noopener noreferrer"
           style={{ display: "inline-block", marginTop: 8, fontSize: 12 }}
         >
-          Ver más
+          {messages.chatbot.viewMore}
         </a>
       )}
     </div>

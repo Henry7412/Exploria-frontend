@@ -1,21 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ImageIcon, MessageSquareText, RefreshCw, XCircle } from "lucide-react";
-import { getChatMetricsList } from "@/features/admin/api/admin.api";
 import AdminDatePicker from "@/features/admin/components/AdminDatePicker";
 import AdminPagination from "@/features/admin/components/AdminPagination";
 import AdminSelect, { type AdminSelectOption } from "@/features/admin/components/AdminSelect";
-import type { ChatMetricLogRow } from "@/features/admin/types/admin.types";
+import {
+  adminMetricsLogsQueryOptions,
+  adminMetricsSummaryQueryOptions,
+} from "@/features/admin/queries/admin.queries";
 import { useAuth } from "@/features/auth";
 import { getErrorMessage } from "@/shared/lib/errors";
-import { getMetricsSummary } from "@/features/metrics/api/metrics.api";
-import {
-  msToSeconds,
-  toIsoEndOfDay,
-  toIsoStartOfDay,
-} from "@/features/metrics/helpers/metrics.helpers";
-import type { MetricsSummaryDTO } from "@/features/metrics/types/metrics.types";
+import { msToSeconds } from "@/features/metrics/helpers/metrics.helpers";
 import Gauge from "./Gauge";
 import KpiCard from "./KpiCard";
 import { GaugeSkeleton, KpiCardSkeleton } from "./MetricsSkeleton";
@@ -48,64 +46,61 @@ function formatDateTime(iso?: string): string {
 
 export default function MetricsDashboard() {
   const { isAuthenticated } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [from, setFrom] = useState<string>("");
-  const [to, setTo] = useState<string>("");
+  const from = searchParams.get("from") ?? "";
+  const to = searchParams.get("to") ?? "";
+  const rawStatus = searchParams.get("status");
+  const statusFilter: StatusFilter =
+    rawStatus === "resolved" || rawStatus === "error" ? rawStatus : "all";
+  const parsedPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const parsedSize = Number(searchParams.get("pageSize") ?? "10");
+  const pageSize: 10 | 20 | 50 =
+    parsedSize === 20 || parsedSize === 50 ? parsedSize : 10;
 
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<10 | 20 | 50>(10);
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>("");
-  const [summary, setSummary] = useState<MetricsSummaryDTO | null>(null);
-  const [allLogs, setAllLogs] = useState<ChatMetricLogRow[]>([]);
-
-  const loadSummary = useCallback(
-    async (filters: { from?: string; to?: string }) => {
-      if (!isAuthenticated) {
-        setError("Debes iniciar sesión para ver las métricas.");
-        setSummary(null);
-        setAllLogs([]);
-        return;
+  const updateParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(patch)) {
+        if (!value) params.delete(key);
+        else params.set(key, value);
       }
-
-      setLoading(true);
-      setError("");
-
-      try {
-        const [summaryRes, listRes] = await Promise.all([
-          getMetricsSummary({ ...filters, channel: "web" }),
-          getChatMetricsList({
-            from: filters.from ? toIsoStartOfDay(filters.from) : undefined,
-            to: filters.to ? toIsoEndOfDay(filters.to) : undefined,
-            channel: "web",
-            limit: 500,
-          }).catch(() => []),
-        ]);
-        setSummary(summaryRes);
-        setAllLogs(listRes);
-        setPage(1);
-      } catch (e: unknown) {
-        setError(getErrorMessage(e, "Error desconocido"));
-        setSummary(null);
-        setAllLogs([]);
-      } finally {
-        setLoading(false);
-      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [isAuthenticated]
+    [pathname, router, searchParams]
   );
 
-  useEffect(() => {
-    void loadSummary({});
-  }, [loadSummary]);
+  const filters = useMemo(
+    () => ({ from: from || undefined, to: to || undefined }),
+    [from, to]
+  );
+
+  const summaryQuery = useQuery({
+    ...adminMetricsSummaryQueryOptions(filters),
+    enabled: isAuthenticated,
+  });
+
+  const logsQuery = useQuery({
+    ...adminMetricsLogsQueryOptions(filters),
+    enabled: isAuthenticated,
+  });
+
+  const loading = summaryQuery.isPending || logsQuery.isPending;
+  const refreshing = summaryQuery.isFetching || logsQuery.isFetching;
+  const summary = summaryQuery.data ?? null;
+  const allLogs = useMemo(() => logsQuery.data ?? [], [logsQuery.data]);
+  const error = !isAuthenticated
+    ? "Debes iniciar sesión para ver las métricas."
+    : summaryQuery.isError
+      ? getErrorMessage(summaryQuery.error, "Error al cargar las métricas.")
+      : "";
 
   const handleRefresh = () => {
-    void loadSummary({
-      from: from || undefined,
-      to: to || undefined,
-    });
+    void Promise.all([summaryQuery.refetch(), logsQuery.refetch()]);
   };
 
   const filteredLogs = useMemo(() => {
@@ -142,7 +137,7 @@ export default function MetricsDashboard() {
           <label className="text-xs font-semibold text-neutral-700">Desde</label>
           <AdminDatePicker
             value={from}
-            onChange={setFrom}
+            onChange={(next) => updateParams({ from: next || null, page: null })}
             placeholder="Fecha inicial"
             ariaLabel="Fecha desde"
           />
@@ -152,7 +147,7 @@ export default function MetricsDashboard() {
           <label className="text-xs font-semibold text-neutral-700">Hasta</label>
           <AdminDatePicker
             value={to}
-            onChange={setTo}
+            onChange={(next) => updateParams({ to: next || null, page: null })}
             placeholder="Fecha final"
             ariaLabel="Fecha hasta"
           />
@@ -162,11 +157,7 @@ export default function MetricsDashboard() {
           {(from || to) && (
             <button
               type="button"
-              onClick={() => {
-                setFrom("");
-                setTo("");
-                void loadSummary({});
-              }}
+              onClick={() => updateParams({ from: null, to: null, page: null })}
               className="h-10 px-4 rounded-xl border border-neutral-200 bg-white text-sm font-semibold text-neutral-600 hover:bg-neutral-50 cursor-pointer transition"
             >
               Limpiar
@@ -175,11 +166,11 @@ export default function MetricsDashboard() {
           <button
             type="button"
             onClick={handleRefresh}
-            disabled={loading}
+            disabled={refreshing}
             className="h-10 flex-1 rounded-xl bg-[#FE6E3C] px-4 text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5 hover:opacity-95 disabled:opacity-60 cursor-pointer transition"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>{loading ? "Cargando..." : "Actualizar"}</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{refreshing ? "Cargando..." : "Actualizar"}</span>
           </button>
         </div>
 
@@ -272,10 +263,9 @@ export default function MetricsDashboard() {
                 value={statusFilter}
                 options={STATUS_OPTIONS}
                 ariaLabel="Filtrar interacciones por estado"
-                onChange={(next) => {
-                  setStatusFilter(next);
-                  setPage(1);
-                }}
+                onChange={(next) =>
+                  updateParams({ status: next === "all" ? null : next, page: null })
+                }
               />
             </div>
 
@@ -284,10 +274,9 @@ export default function MetricsDashboard() {
                 value={String(pageSize) as "10" | "20" | "50"}
                 options={PAGE_SIZE_OPTIONS}
                 ariaLabel="Cantidad de filas por página"
-                onChange={(next) => {
-                  setPageSize(Number(next) as 10 | 20 | 50);
-                  setPage(1);
-                }}
+                onChange={(next) =>
+                  updateParams({ pageSize: next === "10" ? null : next, page: null })
+                }
               />
             </div>
           </div>
@@ -396,8 +385,10 @@ export default function MetricsDashboard() {
           page={safePage}
           pageSize={pageSize}
           total={totalFiltered}
-          loading={loading}
-          onPageChange={setPage}
+          loading={loading || refreshing}
+          onPageChange={(nextPage) =>
+            updateParams({ page: nextPage <= 1 ? null : String(nextPage) })
+          }
         />
       </div>
     </div>

@@ -1,0 +1,694 @@
+{
+  "meta": {
+    "title": "ExplorIA — Seu guia turístico inteligente",
+    "description": "Descubra destinos, gastronomia, planos e experiências em Lima com o assistente turístico inteligente da ExplorIA."
+  },
+  "nav": {
+    "home": "Início",
+    "assistant": "Assistente IA",
+    "destinations": "Destinos",
+    "gastronomy": "Gastronomia",
+    "plans": "Planos",
+    "packages": "Pacotes",
+    "assistantBtn": "Assistente",
+    "openAssistant": "Abrir Assistente IA",
+    "chatAiMobile": "Chat IA",
+    "login": "Entrar",
+    "register": "Cadastrar-se",
+    "adminPanel": "Painel Admin",
+    "rechargeCredits": "Recarregar créditos",
+    "pendingCredits": "{count} créditos aguardando confirmação",
+    "logout": "Sair",
+    "openMenu": "Abrir menu",
+    "logoAria": "ExplorIA — Ir para o início",
+    "creditSingular": "crédito",
+    "creditPlural": "créditos",
+    "creditsTooltip": "{available} créditos disponíveis. Clique para ver pacotes.",
+    "creditsTooltipPending": "{available} créditos disponíveis · {pending} aguardando confirmação. Clique para recarregar.",
+    "languageLabel": "Idioma",
+    "languageAria": "Alterar idioma",
+    "userFallback": "Usuário"
+  },
+  "hero": {
+    "pillAi": "Assistente Virtual de Turismo IA",
+    "pillLocation": "Lima, Peru",
+    "titleStart": "Descubra Lima com seu",
+    "titleHighlight": "guia turístico inteligente",
+    "subtitle": "Roteiros sob medida, joias gastronômicas, cultura e recomendações instantâneas por texto, voz ou fotos com a ExplorIA.",
+    "inputPlaceholder": "O que você quer explorar hoje em Lima? Pergunte à ExplorIA...",
+    "askBtn": "Perguntar",
+    "quickPrompts": [
+      "Monte um roteiro de 1 dia por Barranco e Miraflores",
+      "Onde comer o melhor ceviche em Lima?",
+      "Lugares históricos imperdíveis no Centro de Lima",
+      "Programas com boa vista para o pôr do sol"
+    ],
+    "badgeRoutes": "Roteiros e destinos em segundos",
+    "badgeVoice": "Consulte por texto ou voz",
+    "badgePhotos": "Envie fotos de lugares e pratos",
+    "scrollCta": "Veja como funciona",
+    "scrollAria": "Explorar mais",
+    "bgAlt": "Vista panorâmica de Lima",
+    "marqueeItems": [
+      "4 idiomas · ES · EN · PT · FR",
+      "Modo voz conversacional",
+      "Reconhecimento visual de fotos",
+      "Roteiros em segundos",
+      "Assistência turística 24/7",
+      "Miraflores · Barranco · Centro Histórico"
+    ]
+  },
+  "planner": {
+    "eyebrow": "Planejador instantâneo",
+    "titleStart": "Monte seu dia em Lima em",
+    "titleHighlight": "10 segundos",
+    "subtitle": "Combine tempo, estilo e bairro favorito para visualizar um roteiro inteligente e personalizá-lo ao vivo na ExplorIA.",
+    "durationLabel": "1. Quanto tempo você tem?",
+    "vibeLabel": "2. Qual é o seu estilo?",
+    "zoneLabel": "3. Por qual bairro começar?",
+    "durations": {
+      "halfDay": "Meio dia (4h)",
+      "fullDay": "Dia inteiro (8h)"
+    },
+    "vibes": {
+      "food": "Gastronomia",
+      "culture": "História e arte",
+      "coast": "Costa e pôr do sol"
+    },
+    "zones": {
+      "miraflores": "Miraflores",
+      "barranco": "Barranco",
+      "centro": "Centro Histórico"
+    },
+    "slots": {
+      "morning": "Manhã",
+      "lunch": "Almoço",
+      "sunset": "Pôr do sol"
+    },
+    "previewTag": "Prévia inteligente",
+    "stopsCount": "{count} paradas sugeridas",
+    "ctaBtn": "Personalizar este roteiro na ExplorIA",
+    "promptTemplate": "Monte um roteiro de {duration} com foco em {vibe} começando em {zone}. Inclua paradas como {stops}, horários sugeridos e dicas locais.",
+    "stops": {
+      "miraflores": {
+        "food": {
+          "morning": { "time": "09:30", "place": "Café especial no Parque Kennedy", "note": "Café da manhã leve com grãos peruanos de origem." },
+          "lunch": { "time": "13:00", "place": "Cevichería tradicional em Miraflores", "note": "Ceviche clássico com peixe do dia e chicha morada." },
+          "sunset": { "time": "17:30", "place": "Malecón Cisneros e Pisco Sour", "note": "Caminhada nas falésias e brinde frente ao Pacífico." }
+        },
+        "culture": {
+          "morning": { "time": "09:30", "place": "Museu de Sítio Huaca Pucllana", "note": "Pirâmide pré-inca de adobe no coração de Miraflores." },
+          "lunch": { "time": "13:00", "place": "Bistrô de cozinha crioula moderna", "note": "Causa limenha e lomo saltado a poucos minutos." },
+          "sunset": { "time": "17:15", "place": "Parque do Amor e Farol da Marinha", "note": "Mosaicos, escultura O Beijo e vista panorâmica." }
+        },
+        "coast": {
+          "morning": { "time": "10:00", "place": "Falésias de Miraflores e mirantes", "note": "Caminhada panorâmica pela orla verde." },
+          "lunch": { "time": "13:00", "place": "Almoço de frutos do mar com vista", "note": "Tiradito fresco e pratos costeiros." },
+          "sunset": { "time": "17:30", "place": "Parque do Amor ao pôr do sol", "note": "Um dos pores do sol mais bonitos de Lima." }
+        }
+      },
+      "barranco": {
+        "food": {
+          "morning": { "time": "10:00", "place": "Torrefações e padarias artesanais", "note": "Café especial em casarões republicanos." },
+          "lunch": { "time": "13:00", "place": "Taberna crioula tradicional", "note": "Pratos clássicos limenhos para compartilhar." },
+          "sunset": { "time": "17:30", "place": "Bajada de Baños e bares boêmios", "note": "Pisco Sour artesanal com brisa do mar." }
+        },
+        "culture": {
+          "morning": { "time": "10:00", "place": "Murais e galerias de Barranco", "note": "Rota de arte urbana e arquitetura histórica." },
+          "lunch": { "time": "13:00", "place": "Bistrô boêmio junto à praça", "note": "Menu sazonal em clima criativo." },
+          "sunset": { "time": "17:15", "place": "Ponte dos Suspiros e La Ermita", "note": "Atravesse a ponte fazendo um pedido no fim da tarde." }
+        },
+        "coast": {
+          "morning": { "time": "10:00", "place": "Mirantes do Malecón Paul Harris", "note": "Vistas tranquilas para a Costa Verde." },
+          "lunch": { "time": "13:00", "place": "Ceviche fresco em Barranco", "note": "Sabores do mar pertinho das falésias." },
+          "sunset": { "time": "17:30", "place": "Ponte dos Suspiros e Bajada de Baños", "note": "Descida charmosa rumo ao Pacífico ao entardecer." }
+        }
+      },
+      "centro": {
+        "food": {
+          "morning": { "time": "09:30", "place": "Churros históricos e café no Centro", "note": "Clássico café da manhã perto da Plaza Mayor." },
+          "lunch": { "time": "13:00", "place": "Restaurante crioulo histórico", "note": "Ají de gallina, seco ou lomo saltado tradicional." },
+          "sunset": { "time": "17:00", "place": "Bar centenário de Pisco Sour", "note": "Feche o passeio em um bar icônico do centro." }
+        },
+        "culture": {
+          "morning": { "time": "09:30", "place": "Plaza Mayor, Catedral e sacadas", "note": "O coração colonial de Lima fundado em 1535." },
+          "lunch": { "time": "13:00", "place": "Almoço tradicional no Jirón de la Unión", "note": "Pausa saborosa em casarão restaurado." },
+          "sunset": { "time": "16:30", "place": "Convento de São Francisco e catacumbas", "note": "Biblioteca histórica e arquitetura barroca." }
+        },
+        "coast": {
+          "morning": { "time": "09:30", "place": "Plaza Mayor e Parque da Muralha", "note": "História colonial com vista para o rio Rímac." },
+          "lunch": { "time": "13:00", "place": "Cozinha tradicional limenha", "note": "Sabores típicos antes de seguir para a costa." },
+          "sunset": { "time": "17:30", "place": "Pôr do sol no Malecón de Miraflores", "note": "Encerre o dia diante do Oceano Pacífico." }
+        }
+      }
+    }
+  },
+  "showcase": {
+    "eyebrow": "Seu companheiro de viagem IA",
+    "titleStart": "Um assistente virtual criado para",
+    "titleHighlight": "explorar Lima como um local",
+    "subtitle": "Esqueça dez abas abertas. Clique em cada modo para ver como a ExplorIA ajuda antes e durante o seu passeio.",
+    "tryLiveBtn": "Testar este exemplo ao vivo",
+    "openChatBtn": "Abrir chat livre",
+    "botName": "ExplorIA Assistente",
+    "botStatus": "Online · Respondendo sobre Lima",
+    "askNowPlaceholder": "Perguntar isso agora à ExplorIA...",
+    "capabilities": {
+      "routes": {
+        "label": "Rotas",
+        "shortTitle": "Roteiros instantâneos",
+        "description": "Diga quantas horas você tem ou em qual bairro está e a ExplorIA monta uma rota prática com paradas imperdíveis.",
+        "userMessage": "Tenho uma tarde livre em Barranco, o que você recomenda fazer?",
+        "botMessage": "Plano perfeito! Comece atravessando a Ponte dos Suspiros, desça pela Bajada de Baños rumo ao mar e finalize curtindo o pôr do sol em um café com vista para o Pacífico.",
+        "recTitle": "Ponte dos Suspiros",
+        "recSubtitle": "Barranco · Ideal ao pôr do sol (17h – 19h)",
+        "recTag": "Rota sugerida",
+        "promptToSend": "Tenho uma tarde livre em Barranco, qual roteiro você recomenda?",
+        "badgeText": ""
+      },
+      "voice": {
+        "label": "Voz",
+        "shortTitle": "Fale enquanto caminha",
+        "description": "Está passeando pela cidade e não quer digitar? Grave um áudio e seu assistente transcreve e responde na hora.",
+        "userMessage": "“Me recomende onde provar um bom ceviche perto de Miraflores”",
+        "botMessage": "Aqui vai uma seleção fresquinha perto do calçadão: procure um ceviche clássico com peixe do dia acompanhado de chicha morada bem gelada.",
+        "recTitle": "Rota do Ceviche Limenho",
+        "recSubtitle": "Miraflores · Almoço tradicional",
+        "recTag": "Consulta por voz",
+        "promptToSend": "Me recomende os melhores lugares para comer ceviche perto de Miraflores",
+        "badgeText": "Áudio transcrito em segundos"
+      },
+      "vision": {
+        "label": "Fotos",
+        "shortTitle": "Envie fotos do que você vê",
+        "description": "Tire uma foto de um monumento, museu ou prato típico e a ExplorIA conta sua história, contexto e curiosidades.",
+        "userMessage": "Que lugar é este e quanto tempo leva para visitar?",
+        "botMessage": "É a Huaca Pucllana em Miraflores, um centro cerimonial de adobe da cultura Lima (século V). A visita guiada dura cerca de 1 hora e também tem vista noturna.",
+        "recTitle": "Huaca Pucllana",
+        "recSubtitle": "Miraflores · Cultura pré-inca",
+        "recTag": "Reconhecimento visual",
+        "promptToSend": "Conte-me a história e dicas essenciais para visitar a Huaca Pucllana",
+        "badgeText": ""
+      },
+      "personal": {
+        "label": "Seu estilo",
+        "shortTitle": "Guia com a sua cara",
+        "description": "Escolha o tom de voz (amigável, divertido, sério) e a perspectiva (guia local, historiador, crítico gastronômico).",
+        "userMessage": "Modo Historiador + Tom Entusiasmado: conte sobre o Centro de Lima",
+        "botMessage": "Prepare-se para viajar ao século XVI! Fundada em 1535, a Plaza Mayor e suas sacadas coloniais guardam séculos de arquitetura, catacumbas e tradição limenha.",
+        "recTitle": "Centro Histórico de Lima",
+        "recSubtitle": "Patrimônio Cultural da Humanidade",
+        "recTag": "Perspectiva: Historiador",
+        "promptToSend": "Conte como historiador os lugares imperdíveis do Centro Histórico de Lima",
+        "badgeText": ""
+      }
+    }
+  },
+  "destinations": {
+    "eyebrow": "Destinos em Lima",
+    "titleStart": "Descubra destinos incríveis na",
+    "titleHighlight": "Cidade dos Reis",
+    "description": "De falésias frente ao Pacífico e bairros boêmios cheios de arte a pirâmides milenares e sacadas coloniais. Clique em qualquer lugar para pedir dicas, horários e rotas personalizadas.",
+    "ctaBtn": "Montar meu roteiro turístico com IA",
+    "ctaPrompt": "Sugira os melhores pontos turísticos de Lima conforme o horário do dia",
+    "gridEyebrow": "Explore por categoria",
+    "gridTitle": "Destinos imperdíveis de Lima",
+    "askExplorIA": "Perguntar à ExplorIA",
+    "askAboutAria": "Perguntar sobre {title}",
+    "categories": {
+      "all": "Todos",
+      "history": "História",
+      "coast": "Costa e Vistas",
+      "museums": "Museus"
+    },
+    "items": {
+      "puente": {
+        "title": "Ponte dos Suspiros",
+        "subtitle": "Atravesse a ponte boêmia de madeira e descubra a arte urbana de Barranco.",
+        "district": "Barranco",
+        "duration": "1 – 2 h",
+        "prompt": "Conte sobre a Ponte dos Suspiros em Barranco e o que fazer por perto"
+      },
+      "centro": {
+        "title": "Centro Histórico de Lima",
+        "subtitle": "Praças coloniais, sacadas históricas e arquitetura Patrimônio Cultural.",
+        "district": "Centro de Lima",
+        "duration": "2 – 3 h",
+        "prompt": "Faça um guia de meio dia para percorrer o Centro Histórico de Lima"
+      },
+      "huaca": {
+        "title": "Huaca Pucllana",
+        "subtitle": "Impressionante pirâmide cerimonial de adobe da cultura Lima em Miraflores.",
+        "district": "Miraflores",
+        "duration": "1.5 h",
+        "prompt": "Horários, história e dicas para visitar o Museu de Sítio Huaca Pucllana"
+      },
+      "larco": {
+        "title": "Museu Larco",
+        "subtitle": "Casarão colonial do século XVIII cercado por jardins com arte pré-colombiana única.",
+        "district": "Pueblo Libre",
+        "duration": "2 h",
+        "prompt": "O que torna o Museu Larco especial e como planejar minha visita?"
+      },
+      "parque": {
+        "title": "Parque do Amor",
+        "subtitle": "Mosaicos vibrantes, a escultura O Beijo e uma das melhores vistas do Pacífico.",
+        "district": "Miraflores",
+        "duration": "1 h",
+        "prompt": "Qual é o melhor horário para visitar o Parque do Amor e o Malecón de Miraflores?"
+      },
+      "faro": {
+        "title": "Farol da Marinha",
+        "subtitle": "Ícone costeiro nas falésias de Miraflores, perfeito para caminhar ao pôr do sol.",
+        "district": "Miraflores",
+        "duration": "1 h",
+        "prompt": "Recomende uma caminhada pelo Farol de Miraflores e mirantes próximos"
+      }
+    }
+  },
+  "gastronomy": {
+    "eyebrow": "Gastronomia",
+    "titleStart": "Uma viagem de sabores que",
+    "titleHighlight": "conquistou o mundo",
+    "description": "Cada prato é um destino por si só. Ingredientes milenares do mar e dos Andes se unem a técnicas globais, criando uma cozinha única. Peça à ExplorIA recomendações conforme seu orçamento, bairro ou preferências.",
+    "ctaBtn": "Pedir roteiro gastronômico à ExplorIA",
+    "ctaPrompt": "Monte um roteiro gastronômico por Lima com pratos típicos e lugares recomendados",
+    "gridEyebrow": "Sabores imperdíveis",
+    "gridTitle": "A alma de Lima servida em um prato",
+    "whereToTry": "Onde provar com a ExplorIA",
+    "askAboutAria": "Perguntar sobre {title}",
+    "featuredBadge": "Prato símbolo de Lima",
+    "categories": {
+      "all": "Todos",
+      "flagship": "Pratos típicos",
+      "drinks": "Bebidas"
+    },
+    "items": {
+      "ceviche": {
+        "title": "Ceviche",
+        "subtitle": "Prato símbolo de Lima: peixe fresco do Pacífico curado no limão com ají limo.",
+        "tag": "Imperdível",
+        "prompt": "Onde você recomenda comer o melhor ceviche tradicional em Lima?"
+      },
+      "lomo": {
+        "title": "Lomo Saltado",
+        "subtitle": "Obra-prima da fusão chifa, salteada no wok entre Peru e Ásia.",
+        "tag": "Fusão crioula",
+        "prompt": "Recomende restaurantes tradicionais em Lima para provar um bom Lomo Saltado"
+      },
+      "pisco": {
+        "title": "Pisco Sour",
+        "subtitle": "O coquetel nacional do Peru, equilibrado, aromático e perfeito para brindar.",
+        "tag": "Coquetel icônico",
+        "prompt": "Quais são os melhores bares históricos em Lima para tomar um autêntico Pisco Sour?"
+      },
+      "chicha": {
+        "title": "Chicha Morada",
+        "subtitle": "Bebida ancestral refrescante de milho roxo, abacaxi, canela e limão.",
+        "tag": "Tradição",
+        "prompt": "Conte sobre a Chicha Morada e quais pratos limenhos combinam melhor com ela"
+      }
+    }
+  },
+  "plans": {
+    "eyebrow": "Nossos planos",
+    "title": "Escolha o plano ideal para sua viagem",
+    "subtitle": "Desbloqueie consultas por voz, reconhecimento de imagens e créditos extras para aproveitar ao máximo a ExplorIA.",
+    "costLabel": "Valor",
+    "freePrice": "Grátis",
+    "mostPopular": "Mais popular",
+    "yourCurrentPlan": "Seu plano atual",
+    "processing": "Processando...",
+    "currentPlanBtn": "Plano atual",
+    "includedAccount": "Incluído na sua conta",
+    "includedSignup": "Incluído no cadastro",
+    "choosePlan": "Escolher plano",
+    "loginRequired": "Faça login primeiro para solicitar um plano.",
+    "loadError": "Erro ao carregar planos",
+    "requestError": "Não foi possível solicitar o plano",
+    "names": {
+      "PLAN_FREE": "Plano Gratuito",
+      "PLAN_WEEKLY": "Plano Semanal",
+      "PLAN_MONTHLY": "Plano Mensal"
+    },
+    "features": {
+      "freeIncluded": "Incluído ao criar sua conta",
+      "freeWelcomeCredits": "20 créditos de boas-vindas",
+      "freeTextOnly": "Somente consultas por texto",
+      "durationWeeks": "Duração: {count} semana(s)",
+      "durationMonths": "Duração: {count} mês(es)",
+      "includesCredits": "Inclui {count} créditos",
+      "channelWeekly": "Texto + Modo voz conversacional",
+      "channelMonthly": "Texto + Voz + Análise de imagens"
+    }
+  },
+  "packages": {
+    "eyebrow": "Pacotes de créditos",
+    "title": "Recarregue créditos quando precisar",
+    "subtitle": "Sem assinaturas obrigatórias: escolha o pacote ideal para a duração da sua estadia.",
+    "costLabel": "Valor",
+    "freePrice": "Grátis",
+    "bestValue": "Melhor custo-benefício",
+    "processing": "Processando...",
+    "choosePackage": "Escolher pacote",
+    "loginRequired": "Faça login primeiro para solicitar um pacote.",
+    "loadError": "Erro ao carregar pacotes",
+    "requestError": "Não foi possível solicitar o pacote",
+    "packageTitlePrefix": "Pacote {name}",
+    "creditsLine": "{count} créditos",
+    "descriptions": {
+      "BACKPACK": "Ideal para testar o chatbot e planejar sua primeira rota.",
+      "EXPLOR": "Perfeito para uma viagem curta ou explorar bairros turísticos.",
+      "ADVENT": "Ideal se você planeja vários roteiros e consultas com imagens.",
+      "EXPED": "Para turistas ativos que querem assistência sem interrupções."
+    }
+  },
+  "pricing": {
+    "eyebrow": "Preços transparentes",
+    "title": "Escolha como quer explorar Lima",
+    "subtitle": "Ative um plano para liberar voz e análise de fotos, ou recarregue pacotes de créditos quando precisar.",
+    "tabPlans": "Assinaturas",
+    "tabPackages": "Pacotes de créditos",
+    "ratesLabel": "Uso de créditos:",
+    "rateText": "Texto · 1 crédito",
+    "rateVoice": "Voz · 2 créditos",
+    "ratePhoto": "Foto · 2 créditos"
+  },
+  "orderModal": {
+    "closeAria": "Fechar",
+    "title": "Solicitação registrada",
+    "subtitlePlan": "Sua solicitação de assinatura foi criada com sucesso. Nossa equipe irá analisá-la e ativá-la na sua conta em breve.",
+    "subtitlePackage": "Sua solicitação de pacote de créditos foi criada com sucesso. Nossa equipe irá analisá-la e ativá-la na sua conta em breve.",
+    "labelPlan": "Plano",
+    "labelPackage": "Pacote",
+    "includedCredits": "Créditos incluídos",
+    "creditsCount": "{count} créditos",
+    "amount": "Valor",
+    "status": "Status",
+    "statusPending": "Aguardando confirmação",
+    "confirmBtn": "Entendido"
+  },
+  "footer": {
+    "ctaBadge": "ExplorIA · Assistente 24/7",
+    "ctaTitle": "Pronto para descobrir o melhor de Lima?",
+    "ctaSubtitle": "Pergunte ao nosso assistente virtual sobre roteiros, cevicherias, museus ou dicas em tempo real.",
+    "ctaBtn": "Iniciar conversa",
+    "brandDesc": "Seu assistente virtual turístico inteligente para descobrir destinos, cultura e gastronomia em Lima, Peru.",
+    "quickAccess": "Acesso Rápido",
+    "contactUs": "Fale Conosco",
+    "socialMedia": "Redes Sociais",
+    "rights": "© {year} ExplorIA. Todos os direitos reservados",
+    "legal": "Política de Privacidade | Termos e Condições"
+  },
+  "auth": {
+    "login": {
+      "title": "Bem-vindo de volta!",
+      "subtitle": "Entre para acessar seu assistente turístico.",
+      "identifierPlaceholder": "Usuário ou e-mail",
+      "passwordPlaceholder": "Senha",
+      "forgotLink": "Esqueceu sua senha?",
+      "submitBtn": "ENTRAR",
+      "submittingBtn": "Entrando...",
+      "noAccount": "Não tem uma conta?",
+      "registerLink": "Cadastre-se agora",
+      "errIdentifier": "Informe seu usuário ou e-mail.",
+      "errPassword": "Senha mínima: 6 caracteres.",
+      "errInvalid": "Credenciais inválidas"
+    },
+    "register": {
+      "title": "Junte-se à ExplorIA!",
+      "subtitle": "Cadastre-se para salvar preferências e acessar o chatbot turístico.",
+      "namesPlaceholder": "Nome",
+      "lastNamesPlaceholder": "Sobrenome",
+      "usernamePlaceholder": "Nome de usuário (ex. joao.silva)",
+      "emailPlaceholder": "E-mail",
+      "passwordPlaceholder": "Senha (mínimo 6 caracteres)",
+      "submitBtn": "CADASTRAR",
+      "submittingBtn": "Cadastrando...",
+      "hasAccount": "Já tem uma conta?",
+      "loginLink": "Entre aqui",
+      "errNames": "Nome: mínimo 3 caracteres.",
+      "errLastNames": "Sobrenome: mínimo 3 caracteres.",
+      "errUsername": "Usuário inválido: use de 3 a 30 caracteres (letras, números, \".\", \"_\" ou \"-\").",
+      "errEmail": "Informe um e-mail válido.",
+      "errPassword": "Senha: mínimo 6 caracteres.",
+      "errGeneric": "Ocorreu um erro.",
+      "welcomeTitle": "Bem-vindo à ExplorIA, {firstName}",
+      "welcomeAuto": "Sua conta (@{username}) foi criada e seu acesso já está ativo.",
+      "welcomeCreated": "Sua conta (@{username}) foi criada com sucesso.",
+      "welcomeCreditsBadge": "{count} créditos de boas-vindas adicionados",
+      "welcomeCreditsDesc": "Agora você pode consultar roteiros, enviar fotos ou pedir recomendações personalizadas no assistente turístico.",
+      "startExploring": "Começar a explorar",
+      "loginNow": "Entrar agora"
+    },
+    "forgot": {
+      "title": "Recuperar senha",
+      "subtitle": "Informe seu e-mail e enviaremos um link para redefini-la.",
+      "emailPlaceholder": "E-mail",
+      "submitBtn": "Enviar link",
+      "submittingBtn": "Enviando...",
+      "backToLogin": "Voltar para o login",
+      "errEmail": "Informe um e-mail válido.",
+      "errSend": "Não foi possível enviar o e-mail.",
+      "successFallback": "Se o e-mail existir, enviamos um link de recuperação."
+    },
+    "reset": {
+      "title": "Redefinir senha",
+      "passwordPlaceholder": "Nova senha",
+      "submitBtn": "Alterar senha",
+      "submittingBtn": "Salvando...",
+      "errToken": "Token inválido ou ausente.",
+      "errPassword": "A senha deve ter pelo menos 6 caracteres.",
+      "errChange": "Erro ao alterar a senha.",
+      "success": "Senha atualizada com sucesso."
+    },
+    "toast": {
+      "loginSuccessTitle": "Olá, {firstName}!",
+      "loginSuccessDesc": "Sessão iniciada com sucesso.",
+      "loginAdminDesc": "Acessando o Painel Administrativo.",
+      "logoutTitle": "Você saiu da conta",
+      "logoutDesc": "Volte quando quiser continuar explorando Lima.",
+      "sessionExpiredTitle": "Sua sessão expirou",
+      "sessionExpiredDesc": "Entre novamente para continuar."
+    }
+  },
+  "chatbot": {
+    "fabLabel": "Pergunte à ExplorIA",
+    "fabAria": "Abrir chatbot",
+    "dropTitle": "Solte até {max} imagens aqui",
+    "dropSubtitle": "JPG, PNG ou WEBP · Máx. 5 MB por imagem",
+    "imageSent": "Imagem enviada",
+    "imagesSent": "{count} imagens enviadas",
+    "viewMore": "Ver mais",
+    "header": {
+      "statusListening": "Ouvindo...",
+      "statusSpeaking": "Falando...",
+      "statusTyping": "Escrevendo resposta...",
+      "statusPlanAssistant": "{plan} · Assistente IA",
+      "statusAssistant": "Assistente turístico IA",
+      "newChat": "Novo chat",
+      "history": "Histórico",
+      "preferences": "Preferências",
+      "close": "Fechar",
+      "closeAria": "Fechar chatbot",
+      "tooltipPlan": "Plano atual: {plan}",
+      "tooltipCredits": "Créditos disponíveis: {available}",
+      "tooltipPending": " ({pending} aguardando pagamento)",
+      "tooltipRates": "Tarifas: Texto {text} · Imagem {image} · Texto+Imagem {textImage} · Áudio {audio} · Recomendação {rec}"
+    },
+    "input": {
+      "voiceListeningSpeech": "Ouvindo... faça uma pausa para enviar",
+      "voiceListeningIdle": "Ouvindo... fale naturalmente",
+      "voiceTranscribing": "Transcrevendo sua voz...",
+      "voiceThinking": "ExplorIA está pensando...",
+      "voiceSpeaking": "ExplorIA está falando...",
+      "voiceActive": "Modo voz ativo",
+      "sendNowTitle": "Enviar áudio agora",
+      "sendNow": "Enviar",
+      "interruptTitle": "Interromper e falar agora",
+      "speak": "Falar",
+      "muteAutoSpeak": "Silenciar voz do assistente",
+      "unmuteAutoSpeak": "Ativar voz do assistente",
+      "endVoiceTitle": "Sair do modo voz",
+      "endVoice": "Encerrar",
+      "removeImageAria": "Remover {name}",
+      "removeImageTitle": "Remover imagem",
+      "imageSingular": "imagem",
+      "imagePlural": "imagens",
+      "creditSingular": "crédito",
+      "creditPlural": "créditos",
+      "enterToSend": "Enter para enviar",
+      "attachAria": "Anexar fotos",
+      "attachTitleEnabled": "Anexar fotos (até 5)",
+      "attachTitleDisabled": "Análise de imagens disponível no Plano Mensal",
+      "placeholderVoice": "Modo voz ativo · fale ou clique em Encerrar...",
+      "placeholderWithImages": "Adicione uma mensagem opcional ou pressione Enter...",
+      "placeholderImagesEnabled": "Digite uma mensagem ou cole/arraste fotos...",
+      "placeholderDefault": "Digite sua pergunta sobre Lima...",
+      "micStartAria": "Iniciar modo voz conversacional",
+      "micStopAria": "Encerrar modo voz",
+      "micTitleStop": "Encerrar modo voz",
+      "micTitleEnabled": "Modo voz conversacional",
+      "micTitleDisabled": "Modo de voz disponível a partir do Plano Semanal",
+      "sendAria": "Enviar mensagem"
+    },
+    "bubble": {
+      "imageAlt": "Imagem enviada",
+      "imageAltIndexed": "Imagem enviada {index}",
+      "stopReading": "Parar leitura",
+      "listenReply": "Ouvir resposta",
+      "stop": "Parar",
+      "listen": "Ouvir",
+      "scrollBottom": "Ir para a última mensagem"
+    },
+    "prefs": {
+      "backAria": "Voltar ao chat",
+      "title": "Preferências do chat",
+      "subtitle": "Personalize como a ExplorIA responde e recomenda",
+      "guestTitle": "Personalize sua experiência",
+      "guestSubtitle": "Entre na sua conta para configurar tom de voz, perspectiva e preferências gastronômicas na ExplorIA.",
+      "signInBtn": "Entrar",
+      "saveProfileTitle": "Salvar no meu perfil",
+      "saveProfileSubtitle": "Será aplicado automaticamente nas próximas sessões",
+      "jobTitleLabel": "Profissão / Papel",
+      "jobTitlePlaceholder": "Ex.: estudante, turista, fotógrafo...",
+      "favoriteFoodsLabel": "Comidas favoritas",
+      "favoriteFoodsPlaceholder": "Ex.: ceviche, lomo saltado, vegetariano...",
+      "medicalLabel": "Considerações médicas",
+      "optional": "(opcional)",
+      "medicalPlaceholder": "Ex.: alergia a frutos do mar, intolerância ao glúten...",
+      "funFactLabel": "Curiosidade ou interesse pessoal",
+      "funFactPlaceholder": "Ex.: adoro café especial e arquitetura",
+      "voiceToneLabel": "Tom de voz",
+      "perspectiveLabel": "Perspectiva",
+      "cancel": "Cancelar",
+      "saving": "Salvando...",
+      "saveChanges": "Salvar alterações",
+      "voiceTones": {
+        "NEUTRAL": "Neutro",
+        "FRIENDLY": "Amigável",
+        "HUMOROUS": "Divertido",
+        "ENTHUSIASTIC": "Entusiasmado",
+        "SERIOUS": "Sério",
+        "CASUAL": "Casual"
+      },
+      "perspectives": {
+        "LOCAL_GUIDE": "Guia local",
+        "SCIENTIST": "Cientista",
+        "FOOD_CRITIC": "Gastronômico",
+        "HISTORIAN": "Histórico / cultural",
+        "ENVIRONMENTALIST": "Ambientalista",
+        "RELIGIOUS_SCHOLAR": "Religioso",
+        "TRAVEL_BLOGGER": "Aventura / viajante"
+      }
+    },
+    "actions": {
+      "DESTINY_FIND_BEST_VIEWS": "Lugares com as melhores vistas",
+      "DESTINY_DISCOVER_BEST_PLACES": "Melhores lugares para conhecer",
+      "DESTINY_RECOMMEND_FIRST_TIME_VISITS": "Para sua primeira visita",
+      "ACTIVITY_DISCOVER_FUN_EXPERIENCES": "Atividades divertidas",
+      "ACTIVITY_FAMILY_FRIENDLY_OPTIONS": "Planos em família",
+      "ACTIVITY_ADVENTURE_FOR_TRAVELERS": "Aventura para viajantes",
+      "FESTIVITY_MAIN_TRADITIONAL_CELEBRATIONS": "Celebrações tradicionais",
+      "FESTIVITY_MUSIC_DANCE_TRADITIONS": "Música e danças típicas",
+      "FESTIVITY_RELIGIOUS_FAITH_FESTIVALS": "Festividades religiosas",
+      "EVENT_CALENDAR_UPCOMING_MAIN": "Próximos eventos",
+      "EVENT_CULTURAL_FOR_VISITORS": "Eventos culturais",
+      "EVENT_FAIRS_LOCAL_PRODUCTS": "Feiras e produtos locais",
+      "BUSINESS_COFFEE_SHOPS_WITH_VIEW": "Cafés com boa vista",
+      "BUSINESS_BEST_PLACES_TO_EAT": "Onde comer bem",
+      "BUSINESS_TYPICAL_DISHES_TO_TRY": "Pratos típicos imperdíveis",
+      "UPDATE_PREFERENCES": "Atualizar preferências",
+      "SIGN_IN": "Entrar",
+      "VIEW_PLANS": "Ver planos",
+      "IDEATION": "Explorar ideias"
+    },
+    "system": {
+      "FREE_QUESTIONS_EXCEEDED": "Você esgotou suas perguntas gratuitas. Atualize seu plano ou compre créditos para continuar usando o chatbot.",
+      "USER_NOT_REGISTERED": "Você não possui uma conta ativa. Cadastre-se para usar o chatbot.",
+      "CREDITS_SOLD_OUT": "Você não tem créditos suficientes. Compre créditos ou renove sua assinatura para continuar usando o chatbot.",
+      "MESSAGE_BLOCKED_FOR_TOXICITY": "Mensagem bloqueada por conteúdo inadequado.",
+      "MESSAGE_TOO_LONG": "Mensagem muito longa. Use menos de 1000 caracteres.",
+      "NO_INFORMATION_AVAILABLE": "Desculpe, não temos informações disponíveis para este tema no momento.",
+      "NO_RECOMMENDATIONS_FOUND": "Nenhuma recomendação encontrada no momento. Tente novamente ou atualize suas preferências.",
+      "RECOMMENDATION_GENERATION_FAILED": "Ocorreu um erro ao gerar recomendações. Tente novamente em alguns segundos.",
+      "MEMORY_UPDATED": "Preferências atualizadas."
+    },
+    "welcome": {
+      "greeting": "Olá! Como posso ajudar você a explorar Lima hoje?"
+    },
+    "messages": {
+      "initError": "Erro ao iniciar o chat.",
+      "typing": "Escrevendo resposta...",
+      "sendError": "Não foi possível enviar a mensagem.",
+      "loginForImages": "Faça login para enviar imagens.",
+      "analyzingImage": "Analisando sua imagem...",
+      "analyzingImages": "Analisando suas imagens...",
+      "sendImageError": "Não foi possível enviar a imagem.",
+      "searchingRecs": "Buscando recomendações...",
+      "recError": "Não foi possível gerar a recomendação.",
+      "newChatError": "Não foi possível criar um novo chat.",
+      "loginForImagesPick": "Faça login para enviar imagens.",
+      "chatNotStarted": "O chat ainda não foi iniciado.",
+      "upgradeImages": "Seu {plan} não inclui análise de imagens. Faça upgrade para o Plano Mensal para enviar e analisar fotos com a ExplorIA.",
+      "upgradeImagesShort": "Seu {plan} não inclui análise de imagens. Faça upgrade para o Plano Mensal para enviar fotos.",
+      "maxImages": "Você pode anexar até {max} imagens por mensagem.",
+      "invalidFormat": "Formato não suportado. Use imagens JPG, PNG ou WEBP.",
+      "imageTooLarge": "Alguma imagem excede o tamanho máximo permitido de 5 MB.",
+      "maxImagesLimit": "Você só pode anexar até {max} imagens por mensagem.",
+      "noVoiceDetected": "Nenhuma voz detectada. Toque no microfone quando quiser falar.",
+      "transcribingVoice": "Transcrevendo sua voz...",
+      "noClearVoice": "Voz não identificada com clareza. Tente falar um pouco mais perto.",
+      "thinking": "ExplorIA está pensando...",
+      "audioError": "Não foi possível processar seu áudio.",
+      "micPermissionError": "Não foi possível acessar o microfone. Verifique as permissões do navegador.",
+      "loginForVoice": "Faça login para usar o modo de voz.",
+      "upgradeVoice": "Seu {plan} inclui apenas consultas por texto. Faça upgrade para o Plano Semanal ou Mensal para ativar o modo de voz conversacional.",
+      "prefsSaved": "Preferências salvas com sucesso.",
+      "prefsError": "Não foi possível salvar as preferências."
+    },
+    "history": {
+      "backAria": "Voltar ao chat",
+      "title": "Conversas",
+      "subtitle": "Retome uma conversa anterior ou inicie uma nova",
+      "newConversation": "Nova conversa",
+      "loading": "Carregando conversas...",
+      "emptyTitle": "Ainda não há conversas salvas",
+      "emptySubtitle": "Seus chats aparecerão aqui automaticamente quando você começar a conversar com a ExplorIA.",
+      "startChatting": "Começar a conversar",
+      "guestTitle": "Salve suas conversas",
+      "guestSubtitle": "Entre na sua conta para salvar seu histórico, retomar quando quiser e sincronizar entre dispositivos.",
+      "signInBtn": "Entrar",
+      "currentBadge": "Atual",
+      "untitled": "Conversa sobre Lima",
+      "messagesCount": "{count} mensagens",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "deleteAria": "Excluir conversa",
+      "deleteTitle": "Excluir",
+      "confirmDelete": "Excluir?",
+      "confirmYes": "Sim",
+      "confirmNo": "Não",
+      "loadError": "Não foi possível carregar o histórico de conversas.",
+      "deleteError": "Não foi possível excluir a conversa.",
+      "selectError": "Não foi possível abrir esta conversa."
+    }
+  },
+  "myRoute": {
+    "eyebrow": "Roteiro salvo",
+    "navButton": "Minha Rota",
+    "drawerTitle": "Minha Rota em Lima",
+    "stopsCount": "{count} paradas salvas",
+    "saveLabel": "Salvar na Minha Rota",
+    "savedLabel": "Na Minha Rota",
+    "saveAria": "Salvar {title} na Minha Rota",
+    "removeAria": "Remover {title} da Minha Rota",
+    "moveUpAria": "Mover {title} para cima",
+    "moveDownAria": "Mover {title} para baixo",
+    "closeAria": "Fechar Minha Rota",
+    "emptyTitle": "Sua rota está vazia",
+    "emptySubtitle": "Toque no coração em qualquer destino ou prato de Lima para salvar aqui e pedir à ExplorIA que organize seu dia.",
+    "planWithAI": "Montar roteiro com a ExplorIA",
+    "clearAll": "Limpar lista"
+  }
+}

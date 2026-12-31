@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Square, Volume2 } from "lucide-react";
-import { ACTION_LABELS } from "@/features/chatbot/constants/chat.actions";
 import { splitParagraphs } from "@/features/chatbot/lib/chat.mappers";
 import type { UiChatMessage } from "@/features/chatbot/types/chat.types";
+import { useI18n } from "@/shared/i18n";
 import RecommendationCard from "./RecommendationCard";
 
 type ChatMessageBubbleProps = {
@@ -27,6 +27,10 @@ export default function ChatMessageBubble({
   onTypingProgress,
   onTypingComplete,
 }: ChatMessageBubbleProps) {
+  const { messages, format } = useI18n();
+  const t = messages.chatbot.bubble;
+  const actionLabels = messages.chatbot.actions as Record<string, string>;
+
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
   const isModel = message.role === "model";
@@ -48,7 +52,6 @@ export default function ChatMessageBubble({
     if (!shouldAnimate) return;
 
     const fullLength = message.text.length;
-    // Velocidad adaptativa: textos cortos se leen natural, textos largos terminan en ~2.2s máx.
     const step = Math.max(2, Math.ceil(fullLength / 135));
     let current = 0;
 
@@ -123,7 +126,7 @@ export default function ChatMessageBubble({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={images[0]}
-                  alt="Imagen enviada"
+                  alt={t.imageAlt}
                   style={{ width: "100%", height: "auto", display: "block" }}
                 />
               </div>
@@ -147,7 +150,7 @@ export default function ChatMessageBubble({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={url}
-                      alt={`Imagen enviada ${idx + 1}`}
+                      alt={format(t.imageAltIndexed, { index: idx + 1 })}
                       className="h-28 w-full object-cover block"
                     />
                   </div>
@@ -204,8 +207,8 @@ export default function ChatMessageBubble({
             <button
               type="button"
               onClick={() => onToggleSpeak?.(message.id, message.text)}
-              aria-label={isSpeaking ? "Detener lectura" : "Escuchar respuesta"}
-              title={isSpeaking ? "Detener lectura" : "Escuchar respuesta"}
+              aria-label={isSpeaking ? t.stopReading : t.listenReply}
+              title={isSpeaking ? t.stopReading : t.listenReply}
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition cursor-pointer ${
                 isSpeaking
                   ? "bg-[#FE6E3C]/12 text-[#FE6E3C]"
@@ -215,12 +218,12 @@ export default function ChatMessageBubble({
               {isSpeaking ? (
                 <>
                   <Square className="h-2.5 w-2.5 fill-current" />
-                  <span>Detener</span>
+                  <span>{t.stop}</span>
                 </>
               ) : (
                 <>
                   <Volume2 className="h-3.5 w-3.5" />
-                  <span>Escuchar</span>
+                  <span>{t.listen}</span>
                 </>
               )}
             </button>
@@ -272,7 +275,7 @@ export default function ChatMessageBubble({
                   cursor: "pointer",
                 }}
               >
-                {ACTION_LABELS[action] ?? action}
+                {actionLabels[action] ?? action}
               </button>
             ))}
           </motion.div>

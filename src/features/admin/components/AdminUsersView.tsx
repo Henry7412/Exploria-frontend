@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   Coins,
   RefreshCw,
@@ -13,17 +15,19 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import {
+  adminUsersQueryOptions,
+  useGrantUserCreditsMutation,
+  useUpdateUserRoleMutation,
+  useUpdateUserStatusMutation,
+} from "@/features/admin/queries/admin.queries";
 import { useAuth } from "@/features/auth";
 import { useCredits } from "@/features/credits";
+import { useDebounce } from "@/shared/hooks/useDebounce";
 import { getErrorMessage } from "@/shared/lib/errors";
-import {
-  grantUserCredits,
-  listAdminUsers,
-  updateAdminUserRole,
-  updateAdminUserStatus,
-} from "@/features/admin/api/admin.api";
 import { formatRoleLabel } from "@/features/admin/helpers/admin.labels";
 import type { AdminUserRow } from "@/features/admin/types/admin.types";
+import QueryState from "@/shared/ui/QueryState";
 import AdminConfirmModal from "./AdminConfirmModal";
 import AdminPagination from "./AdminPagination";
 import AdminSelect, { type AdminSelectOption } from "./AdminSelect";
@@ -60,17 +64,63 @@ type PendingUserAction =
 export default function AdminUsersView() {
   const { user: currentUser } = useAuth();
   const { refreshCredits } = useCredits();
-
-  const [items, setItems] = useState<AdminUserRow[]>([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const pageSize = 10;
 
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"" | "USER" | "ADMIN">("");
-  const [activeFilter, setActiveFilter] = useState<"" | "true" | "false">("");
+  const parsedPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const urlSearch = searchParams.get("search") ?? "";
+  const rawRole = searchParams.get("role");
+  const roleFilter: "" | "USER" | "ADMIN" =
+    rawRole === "USER" || rawRole === "ADMIN" ? rawRole : "";
+  const rawActive = searchParams.get("active");
+  const activeFilter: "" | "true" | "false" =
+    rawActive === "true" || rawActive === "false" ? rawActive : "";
 
-  const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const debouncedSearch = useDebounce(searchInput, 300);
+
+  const updateUrlParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(patch)) {
+        if (!value) params.delete(key);
+        else params.set(key, value);
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  // Sincroniza el término de búsqueda con debounce hacia la URL (?search=...)
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    if (trimmed === urlSearch) return;
+    updateUrlParams({ search: trimmed || null, page: null });
+  }, [debouncedSearch, urlSearch, updateUrlParams]);
+
+  const query = useQuery(
+    adminUsersQueryOptions({
+      page,
+      pageSize,
+      search: debouncedSearch,
+      role: roleFilter,
+      active: activeFilter,
+    })
+  );
+
+  const updateRoleMutation = useUpdateUserRoleMutation();
+  const updateStatusMutation = useUpdateUserStatusMutation();
+  const grantCreditsMutation = useGrantUserCreditsMutation();
+
+  const items = query.data?.items ?? [];
+  const total = query.data?.pagination.total ?? 0;
+  const loading = query.isPending;
+  const refreshing = query.isFetching;
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -79,30 +129,6 @@ export default function AdminUsersView() {
   const [grantTarget, setGrantTarget] = useState<AdminUserRow | null>(null);
   const [grantQty, setGrantQty] = useState("20");
   const [granting, setGranting] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await listAdminUsers({
-        page,
-        pageSize,
-        search,
-        role: roleFilter,
-        active: activeFilter,
-      });
-      setItems(res.items);
-      setTotal(res.pagination.total);
-    } catch (e: unknown) {
-      setError(getErrorMessage(e, "No se pudieron cargar los usuarios."));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, roleFilter, activeFilter]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const handleConfirmUserAction = async () => {
     if (!pendingAction) return;
@@ -114,15 +140,20 @@ export default function AdminUsersView() {
       setFeedback(null);
 
       if (pendingAction.type === "role") {
-        await updateAdminUserRole(row._id, pendingAction.nextRole);
+        await updateRoleMutation.mutateAsync({
+          userId: row._id,
+          role: pendingAction.nextRole,
+        });
         setFeedback(`Rol actualizado a ${formatRoleLabel(pendingAction.nextRole)}.`);
       } else {
-        await updateAdminUserStatus(row._id, pendingAction.nextActive);
+        await updateStatusMutation.mutateAsync({
+          userId: row._id,
+          active: pendingAction.nextActive,
+        });
         setFeedback(pendingAction.nextActive ? "Usuario reactivado." : "Usuario desactivado.");
       }
 
       setPendingAction(null);
-      await load();
     } catch (e: unknown) {
       setError(
         getErrorMessage(
@@ -152,13 +183,15 @@ export default function AdminUsersView() {
       setGranting(true);
       setError(null);
       setFeedback(null);
-      const res = await grantUserCredits(grantTarget._id, qty);
+      const res = await grantCreditsMutation.mutateAsync({
+        userId: grantTarget._id,
+        quantity: qty,
+      });
       setFeedback(
         `Se acreditaron +${res.quantity} créditos a ${grantTarget.names}. Saldo actual: ${res.availableCredits}.`
       );
       setGrantTarget(null);
       setGrantQty("20");
-      await load();
       if (currentUser?.username && currentUser.username === grantTarget.username) {
         void refreshCredits();
       }
@@ -188,11 +221,11 @@ export default function AdminUsersView() {
 
         <button
           type="button"
-          onClick={() => void load()}
-          disabled={loading}
+          onClick={() => void query.refetch()}
+          disabled={refreshing}
           className="h-9 px-3.5 rounded-xl border border-neutral-200 bg-white text-[13px] font-semibold text-[#151415] inline-flex items-center gap-1.5 hover:bg-neutral-50 disabled:opacity-50 cursor-pointer self-start sm:self-auto"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
           <span>Actualizar</span>
         </button>
       </div>
@@ -235,11 +268,8 @@ export default function AdminUsersView() {
           <Search className="h-4 w-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Buscar por nombre, @usuario o correo..."
             className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-3 text-[13px] text-[#151415] outline-none focus:border-[#FE6E3C] focus:bg-white transition"
           />
@@ -250,10 +280,7 @@ export default function AdminUsersView() {
             value={roleFilter}
             options={ROLE_FILTER_OPTIONS}
             ariaLabel="Filtrar por rol"
-            onChange={(next) => {
-              setPage(1);
-              setRoleFilter(next);
-            }}
+            onChange={(next) => updateUrlParams({ role: next || null, page: null })}
           />
         </div>
 
@@ -262,10 +289,7 @@ export default function AdminUsersView() {
             value={activeFilter}
             options={STATUS_FILTER_OPTIONS}
             ariaLabel="Filtrar por estado"
-            onChange={(next) => {
-              setPage(1);
-              setActiveFilter(next);
-            }}
+            onChange={(next) => updateUrlParams({ active: next || null, page: null })}
           />
         </div>
       </div>
@@ -279,39 +303,36 @@ export default function AdminUsersView() {
       <AdminToast message={feedback} variant="success" onClose={() => setFeedback(null)} />
 
       {/* Tabla */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200/80 bg-neutral-50/70 text-[11.5px] font-bold uppercase tracking-wider text-neutral-500">
-                <th className="py-3 px-4">Usuario</th>
-                <th className="py-3 px-4">Rol</th>
-                <th className="py-3 px-4">Créditos</th>
-                <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4">Registro</th>
-                <th className="py-3 px-4 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-[13px]">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, idx) => (
-                  <tr key={idx}>
-                    <td colSpan={6} className="py-4 px-4">
-                      <div className="h-5 w-full rounded-lg bg-neutral-100 animate-pulse" />
-                    </td>
+      <div
+        className={`rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs transition-opacity ${
+          query.isPlaceholderData ? "opacity-65" : "opacity-100"
+        }`}
+      >
+        <QueryState
+          query={query}
+          isEmpty={(data) => data.items.length === 0}
+          emptyTitle="Sin usuarios coincidentes"
+          emptySubtitle="No se encontraron usuarios con esos filtros."
+          errorFallbackMessage="No se pudieron cargar los usuarios."
+        >
+          {(data) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-neutral-200/80 bg-neutral-50/70 text-[11.5px] font-bold uppercase tracking-wider text-neutral-500">
+                    <th className="py-3 px-4">Usuario</th>
+                    <th className="py-3 px-4">Rol</th>
+                    <th className="py-3 px-4">Créditos</th>
+                    <th className="py-3 px-4">Estado</th>
+                    <th className="py-3 px-4">Registro</th>
+                    <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
-                ))
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 px-4 text-center text-neutral-500">
-                    No se encontraron usuarios con esos filtros.
-                  </td>
-                </tr>
-              ) : (
-                items.map((row) => {
-                  const isSelf =
-                    Boolean(currentUser?.username) && currentUser?.username === row.username;
-                  const isBusy = busyId === row._id;
+                </thead>
+                <tbody className="divide-y divide-neutral-100 text-[13px]">
+                  {data.items.map((row) => {
+                    const isSelf =
+                      Boolean(currentUser?.username) && currentUser?.username === row.username;
+                    const isBusy = busyId === row._id;
 
                   return (
                     <tr key={row._id} className="hover:bg-neutral-50/60 transition">
@@ -447,18 +468,21 @@ export default function AdminUsersView() {
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </QueryState>
 
         <AdminPagination
           page={page}
           pageSize={pageSize}
           total={total}
-          loading={loading}
-          onPageChange={setPage}
+          loading={loading || refreshing}
+          onPageChange={(nextPage) =>
+            updateUrlParams({ page: nextPage <= 1 ? null : String(nextPage) })
+          }
         />
       </div>
 

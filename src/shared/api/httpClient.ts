@@ -1,4 +1,5 @@
 import { requireApiUrl } from "@/shared/config/env";
+import { getActiveLocale } from "@/shared/i18n";
 import { ApiError } from "@/shared/lib/errors";
 import {
   clearSessionStorage,
@@ -129,7 +130,10 @@ async function performRefresh(): Promise<string | null> {
   try {
     const res = await fetch(buildUrl("/api/v1/auth/refresh"), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Accept-Language": getActiveLocale(),
+      },
       body: JSON.stringify({ refreshToken }),
     });
 
@@ -188,7 +192,10 @@ export async function httpRequest<T>(
   const url = buildUrl(path, query);
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
-  const baseHeaders: Record<string, string> = { ...headers };
+  const baseHeaders: Record<string, string> = {
+    "Accept-Language": getActiveLocale(),
+    ...headers,
+  };
 
   if (!isFormData && body !== undefined && !baseHeaders["Content-Type"]) {
     baseHeaders["Content-Type"] = "application/json";

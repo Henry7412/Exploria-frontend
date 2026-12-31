@@ -14,6 +14,7 @@ import {
 import { useCredits } from "@/features/credits";
 import { MAX_PENDING_IMAGES, type VoicePhase } from "@/features/chatbot/hooks/useChatbot";
 import type { PendingChatImage } from "@/features/chatbot/types/chat.types";
+import { useI18n } from "@/shared/i18n";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_TEXTAREA_HEIGHT = 128;
@@ -67,6 +68,8 @@ export default function ChatInputBar({
   onRemoveImage,
 }: ChatInputBarProps) {
   const { costs, plan } = useCredits();
+  const { messages, format } = useI18n();
+  const t = messages.chatbot.input;
   const localRef = useRef<HTMLTextAreaElement | null>(null);
   const textareaRef = inputRef ?? localRef;
 
@@ -88,15 +91,15 @@ export default function ChatInputBar({
   const voiceStatusLabel =
     voicePhase === "listening"
       ? speechDetected
-        ? "Te escucho... haz una pausa para enviar"
-        : "Escuchando... habla con naturalidad"
+        ? t.voiceListeningSpeech
+        : t.voiceListeningIdle
       : voicePhase === "transcribing"
-        ? "Transcribiendo tu voz..."
+        ? t.voiceTranscribing
         : voicePhase === "thinking"
-          ? "ExplorIA está pensando..."
+          ? t.voiceThinking
           : voicePhase === "speaking"
-            ? "ExplorIA está hablando..."
-            : "Modo voz activo";
+            ? t.voiceSpeaking
+            : t.voiceActive;
 
   return (
     <div style={{ padding: "10px 16px 16px", backgroundColor: "#FFFFFF" }}>
@@ -109,7 +112,10 @@ export default function ChatInputBar({
                 className="flex h-6 items-center gap-[3px] shrink-0 px-0.5"
               >
                 {BAR_WEIGHTS.map((weight, idx) => {
-                  const pct = Math.max(22, Math.min(100, Math.round((0.18 + audioLevel * weight) * 100)));
+                  const pct = Math.max(
+                    22,
+                    Math.min(100, Math.round((0.18 + audioLevel * weight) * 100))
+                  );
                   return (
                     <span
                       key={idx}
@@ -135,11 +141,11 @@ export default function ChatInputBar({
               <button
                 type="button"
                 onClick={onSendVoiceNow}
-                title="Enviar audio ahora"
+                title={t.sendNowTitle}
                 className="inline-flex items-center gap-1 rounded-full bg-[#FE6E3C] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#e85d2d] cursor-pointer"
               >
                 <Send className="h-3 w-3" />
-                <span>Enviar</span>
+                <span>{t.sendNow}</span>
               </button>
             )}
 
@@ -147,11 +153,11 @@ export default function ChatInputBar({
               <button
                 type="button"
                 onClick={onInterruptAndSpeak}
-                title="Interrumpir y hablar ahora"
+                title={t.interruptTitle}
                 className="inline-flex items-center gap-1 rounded-full bg-[#151415] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-neutral-800 cursor-pointer"
               >
                 <Mic className="h-3 w-3" />
-                <span>Hablar</span>
+                <span>{t.speak}</span>
               </button>
             )}
 
@@ -159,8 +165,8 @@ export default function ChatInputBar({
               <button
                 type="button"
                 onClick={onToggleAutoSpeak}
-                aria-label={voiceAutoSpeak ? "Silenciar respuestas habladas" : "Activar respuestas habladas"}
-                title={voiceAutoSpeak ? "Silenciar voz del asistente" : "Activar voz del asistente"}
+                aria-label={voiceAutoSpeak ? t.muteAutoSpeak : t.unmuteAutoSpeak}
+                title={voiceAutoSpeak ? t.muteAutoSpeak : t.unmuteAutoSpeak}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-600 transition hover:bg-black/5 hover:text-[#151415] cursor-pointer"
               >
                 {voiceAutoSpeak ? (
@@ -174,10 +180,10 @@ export default function ChatInputBar({
             <button
               type="button"
               onClick={onCancelRecording}
-              title="Salir del modo voz"
+              title={t.endVoiceTitle}
               className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-neutral-600 transition hover:bg-black/5 hover:text-[#151415] cursor-pointer"
             >
-              Finalizar
+              {t.endVoice}
             </button>
           </div>
         </div>
@@ -202,8 +208,8 @@ export default function ChatInputBar({
                 </div>
                 <button
                   type="button"
-                  aria-label={`Quitar ${img.file.name}`}
-                  title="Quitar imagen"
+                  aria-label={format(t.removeImageAria, { name: img.file.name })}
+                  title={t.removeImageTitle}
                   disabled={loading}
                   onClick={() => onRemoveImage?.(img.id)}
                   className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#151415] text-white shadow-sm transition hover:bg-[#FE6E3C] disabled:opacity-50 cursor-pointer"
@@ -216,12 +222,14 @@ export default function ChatInputBar({
 
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-neutral-500">
             <span>
-              {imageCount}/{MAX_PENDING_IMAGES} {imageCount === 1 ? "imagen" : "imágenes"} ·{" "}
+              {imageCount}/{MAX_PENDING_IMAGES}{" "}
+              {imageCount === 1 ? t.imageSingular : t.imagePlural} ·{" "}
               <strong className="font-semibold text-neutral-700">
-                {estimatedCredits} {estimatedCredits === 1 ? "crédito" : "créditos"}
+                {estimatedCredits}{" "}
+                {estimatedCredits === 1 ? t.creditSingular : t.creditPlural}
               </strong>
             </span>
-            <span>Enter para enviar</span>
+            <span>{t.enterToSend}</span>
           </div>
         </div>
       )}
@@ -239,12 +247,8 @@ export default function ChatInputBar({
       >
         <button
           type="button"
-          aria-label="Adjuntar fotos"
-          title={
-            plan.canUseImages
-              ? "Adjuntar fotos (hasta 5)"
-              : "Análisis de imágenes disponible en Plan Mensual"
-          }
+          aria-label={t.attachAria}
+          title={plan.canUseImages ? t.attachTitleEnabled : t.attachTitleDisabled}
           onClick={onPickImage}
           disabled={loading || voiceModeActive}
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed ${
@@ -263,12 +267,12 @@ export default function ChatInputBar({
           className="chat-scrollbar"
           placeholder={
             voiceModeActive
-              ? "Modo voz activo · habla o pulsa Finalizar..."
+              ? t.placeholderVoice
               : imageCount > 0
-                ? "Añade un mensaje opcional o presiona Enter..."
+                ? t.placeholderWithImages
                 : plan.canUseImages
-                  ? "Escribe un mensaje o pega/arrastra fotos..."
-                  : "Escribe tu consulta sobre Lima..."
+                  ? t.placeholderImagesEnabled
+                  : t.placeholderDefault
           }
           value={value}
           disabled={voiceModeActive}
@@ -297,13 +301,13 @@ export default function ChatInputBar({
 
         <button
           type="button"
-          aria-label={voiceModeActive ? "Finalizar modo voz" : "Iniciar modo voz conversacional"}
+          aria-label={voiceModeActive ? t.micStopAria : t.micStartAria}
           title={
             voiceModeActive
-              ? "Finalizar modo voz"
+              ? t.micTitleStop
               : plan.canUseVoice
-                ? "Modo voz conversacional"
-                : "Modo de voz disponible desde el Plan Semanal"
+                ? t.micTitleEnabled
+                : t.micTitleDisabled
           }
           onClick={onToggleMic}
           disabled={loading && !voiceModeActive}
@@ -324,7 +328,7 @@ export default function ChatInputBar({
 
         <button
           type="button"
-          aria-label="Enviar mensaje"
+          aria-label={t.sendAria}
           onClick={onSend}
           disabled={!canSend || voiceModeActive}
           style={{

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
   Package,
@@ -14,19 +16,19 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { getErrorMessage } from "@/shared/lib/errors";
 import {
-  createAdminPackage,
-  deleteAdminPackage,
-  listAdminPackages,
-  toggleDisablePackage,
-  updateAdminPackage,
-} from "@/features/admin/api/admin.api";
+  adminPackagesQueryOptions,
+  useDeletePackageMutation,
+  useSavePackageMutation,
+  useTogglePackageMutation,
+} from "@/features/admin/queries/admin.queries";
+import { getErrorMessage } from "@/shared/lib/errors";
 import {
   formatCurrencyAmount,
   formatPackageLabel,
 } from "@/features/admin/helpers/admin.labels";
 import type { AdminPackageRow, CoinType } from "@/features/admin/types/admin.types";
+import QueryState from "@/shared/ui/QueryState";
 import AdminConfirmModal from "./AdminConfirmModal";
 import AdminPagination from "./AdminPagination";
 import AdminSelect, { type AdminSelectOption } from "./AdminSelect";
@@ -54,12 +56,35 @@ const EMPTY_FORM: PackageFormState = {
 };
 
 export default function AdminPackagesView() {
-  const [items, setItems] = useState<AdminPackageRow[]>([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const pageSize = 10;
 
-  const [loading, setLoading] = useState(true);
+  const parsedPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const setPage = useCallback(
+    (nextPage: number) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage <= 1) params.delete("page");
+      else params.set("page", String(nextPage));
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  const query = useQuery(adminPackagesQueryOptions(page, pageSize));
+  const saveMutation = useSavePackageMutation();
+  const toggleMutation = useTogglePackageMutation();
+  const deleteMutation = useDeletePackageMutation();
+
+  const items = query.data?.items ?? [];
+  const total = query.data?.pagination.total ?? 0;
+  const loading = query.isPending;
+  const refreshing = query.isFetching;
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -70,24 +95,6 @@ export default function AdminPackagesView() {
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminPackageRow | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await listAdminPackages(page, pageSize);
-      setItems(res.items);
-      setTotal(res.pagination.total);
-    } catch (e: unknown) {
-      setError(getErrorMessage(e, "No se pudieron cargar los paquetes."));
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const openCreate = () => {
     setEditing(null);
@@ -132,15 +139,11 @@ export default function AdminPackagesView() {
       setError(null);
       setFeedback(null);
       const payload = { name, credits, amount, coin: form.coin };
-      if (editing) {
-        await updateAdminPackage(editing._id, payload);
-        setFeedback(`Paquete "${name}" actualizado.`);
-      } else {
-        await createAdminPackage(payload);
-        setFeedback(`Paquete "${name}" creado correctamente.`);
-      }
+      await saveMutation.mutateAsync({ packageId: editing?._id, payload });
+      setFeedback(
+        editing ? `Paquete "${name}" actualizado.` : `Paquete "${name}" creado correctamente.`
+      );
       setModalOpen(false);
-      await load();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "No se pudo guardar el paquete."));
     } finally {
@@ -153,12 +156,11 @@ export default function AdminPackagesView() {
       setBusyId(pkg._id);
       setError(null);
       setFeedback(null);
-      await toggleDisablePackage(pkg._id, !pkg.disable);
+      await toggleMutation.mutateAsync({ packageId: pkg._id, disable: !pkg.disable });
       const label = formatPackageLabel(pkg.name);
       setFeedback(
         pkg.disable ? `Paquete "${label}" habilitado.` : `Paquete "${label}" pausado.`
       );
-      await load();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "No se pudo actualizar el estado del paquete."));
     } finally {
@@ -173,10 +175,9 @@ export default function AdminPackagesView() {
       setBusyId(deleteTarget._id);
       setError(null);
       setFeedback(null);
-      await deleteAdminPackage(deleteTarget._id);
+      await deleteMutation.mutateAsync(deleteTarget._id);
       setFeedback(`Paquete "${formatPackageLabel(deleteTarget.name)}" eliminado.`);
       setDeleteTarget(null);
-      await load();
     } catch (e: unknown) {
       setError(getErrorMessage(e, "No se pudo eliminar el paquete."));
       setDeleteTarget(null);
@@ -198,11 +199,11 @@ export default function AdminPackagesView() {
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => void load()}
-            disabled={loading}
+            onClick={() => void query.refetch()}
+            disabled={refreshing}
             className="h-9 px-3 rounded-xl border border-neutral-200 bg-white text-[13px] font-semibold text-[#151415] inline-flex items-center gap-1.5 hover:bg-neutral-50 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
           </button>
 
@@ -249,117 +250,115 @@ export default function AdminPackagesView() {
 
       <AdminToast message={feedback} variant="success" onClose={() => setFeedback(null)} />
 
-      <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200/80 bg-neutral-50/70 text-[11.5px] font-bold uppercase tracking-wider text-neutral-500">
-                <th className="py-3 px-4">Nombre</th>
-                <th className="py-3 px-4">Créditos</th>
-                <th className="py-3 px-4">Precio</th>
-                <th className="py-3 px-4">Estado</th>
-                <th className="py-3 px-4 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-[13px]">
-              {loading ? (
-                Array.from({ length: 4 }).map((_, idx) => (
-                  <tr key={idx}>
-                    <td colSpan={5} className="py-4 px-4">
-                      <div className="h-5 w-full rounded-lg bg-neutral-100 animate-pulse" />
-                    </td>
+      <div
+        className={`rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs transition-opacity ${
+          query.isPlaceholderData ? "opacity-65" : "opacity-100"
+        }`}
+      >
+        <QueryState
+          query={query}
+          isEmpty={(data) => data.items.length === 0}
+          emptyTitle="Sin paquetes"
+          emptySubtitle="No hay paquetes creados. Crea el primero con el botón superior."
+          errorFallbackMessage="No se pudieron cargar los paquetes."
+        >
+          {(data) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-neutral-200/80 bg-neutral-50/70 text-[11.5px] font-bold uppercase tracking-wider text-neutral-500">
+                    <th className="py-3 px-4">Nombre</th>
+                    <th className="py-3 px-4">Créditos</th>
+                    <th className="py-3 px-4">Precio</th>
+                    <th className="py-3 px-4">Estado</th>
+                    <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
-                ))
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 px-4 text-center text-neutral-500">
-                    No hay paquetes creados. Crea el primero con el botón superior.
-                  </td>
-                </tr>
-              ) : (
-                items.map((pkg) => {
-                  const isBusy = busyId === pkg._id;
+                </thead>
+                <tbody className="divide-y divide-neutral-100 text-[13px]">
+                  {data.items.map((pkg) => {
+                    const isBusy = busyId === pkg._id;
 
-                  return (
-                    <tr key={pkg._id} className="hover:bg-neutral-50/60 transition">
-                      <td className="py-3.5 px-4 font-semibold text-[#151415]">
-                        {formatPackageLabel(pkg.name)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#151415]">
-                          <Zap className="h-3.5 w-3.5 text-amber-500" />
-                          {pkg.credits}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 font-semibold text-[#151415]">
-                        {formatCurrencyAmount(pkg.amount, pkg.coin)}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
-                            pkg.disable
-                              ? "border border-neutral-200 bg-neutral-100 text-neutral-500"
-                              : "border border-emerald-200 bg-emerald-50 text-emerald-700"
-                          }`}
-                        >
-                          {pkg.disable ? "Pausado" : "Visible"}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => openEdit(pkg)}
-                            title="Editar paquete"
-                            className="h-8 w-8 rounded-lg border border-neutral-200 bg-white text-neutral-700 inline-flex items-center justify-center hover:border-[#FE6E3C] hover:text-[#FE6E3C] disabled:opacity-50 cursor-pointer transition"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleToggleDisable(pkg)}
-                            title={pkg.disable ? "Reanudar paquete" : "Pausar paquete"}
-                            aria-label={pkg.disable ? "Reanudar paquete" : "Pausar paquete"}
-                            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-50 cursor-pointer transition ${
+                    return (
+                      <tr key={pkg._id} className="hover:bg-neutral-50/60 transition">
+                        <td className="py-3.5 px-4 font-semibold text-[#151415]">
+                          {formatPackageLabel(pkg.name)}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="inline-flex items-center gap-1 font-semibold text-[#151415]">
+                            <Zap className="h-3.5 w-3.5 text-amber-500" />
+                            {pkg.credits}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-[#151415]">
+                          {formatCurrencyAmount(pkg.amount, pkg.coin)}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
                               pkg.disable
-                                ? "border-emerald-200 text-emerald-600 hover:bg-emerald-50"
-                                : "border-amber-200 text-amber-600 hover:bg-amber-50"
+                                ? "border border-neutral-200 bg-neutral-100 text-neutral-500"
+                                : "border border-emerald-200 bg-emerald-50 text-emerald-700"
                             }`}
                           >
-                            {pkg.disable ? (
-                              <Play className="h-3.5 w-3.5" />
-                            ) : (
-                              <Pause className="h-3.5 w-3.5" />
-                            )}
-                          </button>
+                            {pkg.disable ? "Pausado" : "Visible"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => openEdit(pkg)}
+                              title="Editar paquete"
+                              className="h-8 w-8 rounded-lg border border-neutral-200 bg-white text-neutral-700 inline-flex items-center justify-center hover:border-[#FE6E3C] hover:text-[#FE6E3C] disabled:opacity-50 cursor-pointer transition"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
 
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setDeleteTarget(pkg)}
-                            title="Eliminar paquete"
-                            className="h-8 w-8 rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center hover:bg-red-50 disabled:opacity-50 cursor-pointer transition"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleToggleDisable(pkg)}
+                              title={pkg.disable ? "Reanudar paquete" : "Pausar paquete"}
+                              aria-label={pkg.disable ? "Reanudar paquete" : "Pausar paquete"}
+                              className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-50 cursor-pointer transition ${
+                                pkg.disable
+                                  ? "border-emerald-200 text-emerald-600 hover:bg-emerald-50"
+                                  : "border-amber-200 text-amber-600 hover:bg-amber-50"
+                              }`}
+                            >
+                              {pkg.disable ? (
+                                <Play className="h-3.5 w-3.5" />
+                              ) : (
+                                <Pause className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setDeleteTarget(pkg)}
+                              title="Eliminar paquete"
+                              className="h-8 w-8 rounded-lg border border-red-200 text-red-600 inline-flex items-center justify-center hover:bg-red-50 disabled:opacity-50 cursor-pointer transition"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </QueryState>
 
         <AdminPagination
           page={page}
           pageSize={pageSize}
           total={total}
-          loading={loading}
+          loading={loading || refreshing}
           onPageChange={setPage}
         />
       </div>

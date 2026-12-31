@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useI18n } from "@/shared/i18n";
 import Skeleton from "@/shared/ui/Skeleton";
 
 export function ChatHistorySkeleton() {
@@ -38,12 +39,15 @@ type ChatTypingIndicatorProps = {
 };
 
 export function ChatTypingIndicator({ status }: ChatTypingIndicatorProps) {
+  const { messages } = useI18n();
+  const label = status || messages.chatbot.header.statusTyping;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
-      aria-label={status || "Escribiendo respuesta"}
+      aria-label={label}
       className="flex justify-start mt-1 mb-4"
     >
       <div className="inline-flex items-center gap-2.5 rounded-[22px] bg-[#F3F4F6] px-4 py-3">
@@ -62,9 +66,7 @@ export function ChatTypingIndicator({ status }: ChatTypingIndicatorProps) {
             />
           ))}
         </span>
-        <span className="text-[12.5px] font-medium text-neutral-500">
-          {status || "Escribiendo respuesta..."}
-        </span>
+        <span className="text-[12.5px] font-medium text-neutral-500">{label}</span>
       </div>
     </motion.div>
   );

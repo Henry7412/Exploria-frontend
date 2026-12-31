@@ -1,5 +1,6 @@
 import { SYSTEM_MESSAGE_LABELS } from "@/features/chatbot/constants/chat.actions";
 import type { ChatRole, Recommendation, UiChatMessage } from "@/features/chatbot/types/chat.types";
+import { interpolate, type Messages } from "@/shared/i18n";
 
 export function safeExternalUrl(url: string): string | null {
   try {
@@ -28,7 +29,7 @@ export function toggleInArray<T extends string>(arr: T[], value: T): T[] {
   return arr.includes(value) ? arr.filter((x) => x !== value) : [...arr, value];
 }
 
-export function toUiMsg(raw: unknown): UiChatMessage {
+export function toUiMsg(raw: unknown, messages?: Messages): UiChatMessage {
   if (!raw || typeof raw !== "object") {
     return { id: safeUuid(), role: "model", text: "" };
   }
@@ -37,7 +38,7 @@ export function toUiMsg(raw: unknown): UiChatMessage {
 
   const maybeData = m.data;
   if (maybeData && typeof maybeData === "object" && !Array.isArray(maybeData)) {
-    return toUiMsg(maybeData);
+    return toUiMsg(maybeData, messages);
   }
 
   const maybeItems = m.items;
@@ -47,7 +48,7 @@ export function toUiMsg(raw: unknown): UiChatMessage {
     typeof maybeItems[0] === "object" &&
     maybeItems[0] !== null
   ) {
-    return toUiMsg(maybeItems[0]);
+    return toUiMsg(maybeItems[0], messages);
   }
 
   let text = "";
@@ -113,11 +114,20 @@ export function toUiMsg(raw: unknown): UiChatMessage {
         ? m.createdAt.toISOString()
         : undefined;
 
-  const normalizedText = SYSTEM_MESSAGE_LABELS[text.trim()] ?? text;
+  const trimmed = text.trim();
+  const localizedSystemMap = messages?.chatbot.system as Record<string, string> | undefined;
+  const normalizedText =
+    localizedSystemMap?.[trimmed] ?? SYSTEM_MESSAGE_LABELS[trimmed] ?? text;
+
   const role = (m.role as ChatRole) ?? "model";
   const imageUrl = imageUrls[0];
   const fallbackImageText =
-    imageUrls.length > 1 ? `${imageUrls.length} imágenes enviadas` : "Imagen enviada";
+    imageUrls.length > 1
+      ? messages
+        ? interpolate(messages.chatbot.imagesSent, { count: imageUrls.length })
+        : `${imageUrls.length} imágenes enviadas`
+      : messages?.chatbot.imageSent ?? "Imagen enviada";
+
   const displayText =
     normalizedText.trim() || (role === "user" && imageUrl ? fallbackImageText : normalizedText);
 

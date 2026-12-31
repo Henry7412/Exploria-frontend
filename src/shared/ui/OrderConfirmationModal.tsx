@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { CheckCircle2, Clock, X, Zap } from "lucide-react";
+import { useI18n } from "@/shared/i18n";
 
 export type OrderConfirmationDetails = {
   kind: "plan" | "package";
@@ -19,6 +20,9 @@ export default function OrderConfirmationModal({
   details,
   onClose,
 }: OrderConfirmationModalProps) {
+  const { messages, format } = useI18n();
+  const t = messages.orderModal;
+
   useEffect(() => {
     if (!details) return;
 
@@ -49,7 +53,7 @@ export default function OrderConfirmationModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={t.closeAria}
           className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition hover:bg-neutral-100 hover:text-[#151415] cursor-pointer"
         >
           <X className="h-4 w-4" />
@@ -64,41 +68,40 @@ export default function OrderConfirmationModal({
             id="order-confirmation-title"
             className="text-[21px] font-extrabold text-[#151415] leading-tight"
           >
-            Solicitud registrada
+            {t.title}
           </h2>
 
           <p className="mt-2 text-[13.5px] text-neutral-600 leading-relaxed">
-            Tu solicitud {isPlan ? "de suscripción" : "de paquete de créditos"} se generó
-            correctamente. Nuestro equipo la revisará y la activará en tu cuenta a la brevedad.
+            {isPlan ? t.subtitlePlan : t.subtitlePackage}
           </p>
         </div>
 
         <div className="mt-5 rounded-2xl border border-neutral-200/80 bg-[#FAF9F7] p-4 space-y-2.5 text-[13px]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-neutral-500">{isPlan ? "Plan" : "Paquete"}</span>
+            <span className="text-neutral-500">{isPlan ? t.labelPlan : t.labelPackage}</span>
             <span className="font-bold text-[#151415]">{details.title}</span>
           </div>
 
           {typeof details.credits === "number" && details.credits > 0 && (
             <div className="flex items-center justify-between gap-2">
-              <span className="text-neutral-500">Créditos incluidos</span>
+              <span className="text-neutral-500">{t.includedCredits}</span>
               <span className="inline-flex items-center gap-1 font-bold text-[#151415]">
                 <Zap className="h-3.5 w-3.5 text-amber-500" />
-                {details.credits} créditos
+                {format(t.creditsCount, { count: details.credits })}
               </span>
             </div>
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-neutral-500">Monto</span>
+            <span className="text-neutral-500">{t.amount}</span>
             <span className="font-bold text-[#151415]">{details.price}</span>
           </div>
 
           <div className="pt-2 border-t border-neutral-200/70 flex items-center justify-between gap-2">
-            <span className="text-neutral-500">Estado</span>
+            <span className="text-neutral-500">{t.status}</span>
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-amber-700">
               <Clock className="h-3 w-3" />
-              Pendiente de confirmación
+              {t.statusPending}
             </span>
           </div>
         </div>
@@ -108,7 +111,7 @@ export default function OrderConfirmationModal({
           onClick={onClose}
           className="mt-6 h-[44px] w-full rounded-full bg-[#FE6E3C] text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(254,110,60,0.32)] transition hover:opacity-95 cursor-pointer"
         >
-          Entendido
+          {t.confirmBtn}
         </button>
       </div>
     </div>

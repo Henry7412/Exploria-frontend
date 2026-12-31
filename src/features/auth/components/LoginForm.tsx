@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/shared/i18n";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { getJwtRole } from "@/shared/lib/storage";
 import InputField from "@/shared/ui/InputField";
+import { useToast } from "@/shared/ui/ToastProvider";
 import { loginApi } from "@/features/auth/api/auth.api";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import type { LoginPayload } from "@/features/auth/types/auth.types";
@@ -18,6 +20,10 @@ type Props = {
 export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Props) {
   const router = useRouter();
   const { login } = useAuth();
+  const { showToast } = useToast();
+  const { messages, format } = useI18n();
+  const t = messages.auth.login;
+  const toastCopy = messages.auth.toast;
 
   const [form, setForm] = useState<LoginPayload>({
     identifier: "",
@@ -32,8 +38,8 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
   };
 
   const validate = () => {
-    if (!form.identifier.trim()) return "Ingresa tu usuario o correo electrónico.";
-    if (form.password.trim().length < 6) return "Contraseña mínima: 6 caracteres.";
+    if (!form.identifier.trim()) return t.errIdentifier;
+    if (form.password.trim().length < 6) return t.errPassword;
     return null;
   };
 
@@ -64,6 +70,14 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
         resp.refreshToken
       );
 
+      const firstName = (resp.user.names ?? "").trim().split(/\s+/)[0] || resp.user.username || "";
+      showToast({
+        title: format(toastCopy.loginSuccessTitle, { firstName }),
+        description:
+          resolvedRole === "ADMIN" ? toastCopy.loginAdminDesc : toastCopy.loginSuccessDesc,
+        tone: "success",
+      });
+
       onClose();
       if (resolvedRole === "ADMIN") {
         router.replace("/admin");
@@ -71,7 +85,7 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
         router.push("/");
       }
     } catch (err: unknown) {
-      setError(getErrorMessage(err, "Credenciales incorrectas"));
+      setError(getErrorMessage(err, t.errInvalid));
     } finally {
       setLoading(false);
     }
@@ -82,20 +96,20 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
   return (
     <div className="w-full">
       <div className="text-center mb-7">
-        <h1 className="text-[26px] font-extrabold text-[#FE6E3C]">¡Bienvenido de vuelta!</h1>
-        <p className="text-sm text-black/70 mt-2 max-w-[90%] mx-auto">
-          Inicia sesión para acceder a tu asistente turístico.
-        </p>
+        <h1 className="text-[26px] font-extrabold text-[#FE6E3C]">{t.title}</h1>
+        <p className="text-sm text-black/70 mt-2 max-w-[90%] mx-auto">{t.subtitle}</p>
       </div>
 
-      {error && <p className="text-center text-[13px] text-red-600 font-medium -mt-2 mb-3">{error}</p>}
+      {error && (
+        <p className="text-center text-[13px] text-red-600 font-medium -mt-2 mb-3">{error}</p>
+      )}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         <div className={fieldWrap}>
           <InputField
             value={form.identifier}
             onChange={onChange("identifier")}
-            placeholder="Usuario o correo electrónico"
+            placeholder={t.identifierPlaceholder}
           />
         </div>
 
@@ -104,7 +118,7 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
             type="password"
             value={form.password}
             onChange={onChange("password")}
-            placeholder="Contraseña"
+            placeholder={t.passwordPlaceholder}
           />
         </div>
 
@@ -115,7 +129,7 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
             style={{ padding: 0 }}
             onClick={onOpenForgot}
           >
-            ¿Olvidaste tu contraseña?
+            {t.forgotLink}
           </button>
         </div>
 
@@ -131,19 +145,19 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
             }}
             className="bg-[#FE6E3C] text-white font-semibold text-[14px] hover:opacity-95 disabled:opacity-60 transition"
           >
-            {loading ? "Ingresando..." : "INICIAR SESIÓN"}
+            {loading ? t.submittingBtn : t.submitBtn}
           </button>
         </div>
 
         <p className="text-sm text-black/60 text-center pt-1">
-          ¿No tienes una cuenta?{" "}
+          {t.noAccount}{" "}
           <button
             type="button"
             onClick={onOpenRegister}
             className="text-[#FE6E3C] font-semibold hover:underline transition bg-transparent border-none outline-none"
             style={{ padding: 0 }}
           >
-            Regístrate ahora
+            {t.registerLink}
           </button>
         </p>
       </form>
