@@ -1,9 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
-import { INITIAL_TIP_ACTION_STATE } from "@/features/guide/lib/tips.validation";
+import {
+  INITIAL_TIP_ACTION_STATE,
+  TRAVELER_TIP_CREATED_EVENT,
+} from "@/features/guide/lib/tips.validation";
 import { submitTravelerTipAction } from "@/features/guide/server/tips.actions";
 
 function SubmitTipButton() {
@@ -35,6 +38,15 @@ export default function TravelerTipForm({ slug }: { slug: string }) {
     submitTravelerTipAction,
     INITIAL_TIP_ACTION_STATE
   );
+
+  useEffect(() => {
+    if (!state.ok || !state.createdTip) return;
+    window.dispatchEvent(
+      new CustomEvent(TRAVELER_TIP_CREATED_EVENT, {
+        detail: state.createdTip,
+      })
+    );
+  }, [state.ok, state.submittedAt, state.createdTip]);
 
   return (
     <form

@@ -187,16 +187,25 @@ export default function HeroSection({ onAskAssistant }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* Franja inferior dinámica (marquee infinito) */}
+        {/* Franja inferior dinámica (marquee verdaderamente infinito sin saltos ni huecos) */}
         <div className="relative z-10 w-full border-t border-white/15 bg-black/55 backdrop-blur-md overflow-hidden py-3.5">
-          <div className="animate-marquee flex items-center gap-8 text-[12.5px] sm:text-[13px] font-medium text-white/85 whitespace-nowrap">
-            {[...t.marqueeItems, ...t.marqueeItems].map((item, idx) => (
-              <span key={`${item}-${idx}`} className="inline-flex items-center gap-8">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FE6E3C]" />
-                  <span>{item}</span>
-                </span>
-              </span>
+          <div className="animate-marquee flex items-center text-[12.5px] sm:text-[13px] font-medium text-white/85 whitespace-nowrap">
+            {[0, 1].map((trackIdx) => (
+              <div
+                key={trackIdx}
+                aria-hidden={trackIdx === 1}
+                className="flex shrink-0 items-center gap-8 pr-8"
+              >
+                {[...t.marqueeItems, ...t.marqueeItems, ...t.marqueeItems].map((item, idx) => (
+                  <span
+                    key={`${trackIdx}-${item}-${idx}`}
+                    className="inline-flex shrink-0 items-center gap-2"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#FE6E3C]" />
+                    <span>{item}</span>
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </div>

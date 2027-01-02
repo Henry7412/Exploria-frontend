@@ -689,6 +689,24 @@
     "emptyTitle": "Your route is empty",
     "emptySubtitle": "Tap the heart on any Lima destination or dish to save it here and let ExplorIA organize your day.",
     "planWithAI": "Build itinerary with ExplorIA",
-    "clearAll": "Clear list"
+    "clearAll": "Clear list",
+    "loading": "Loading your route...",
+    "guestTitle": "Create an account to save your route",
+    "guestSubtitle": "Sign up for free or sign in to save Lima destinations and dishes, sync them across devices, and build your itinerary with ExplorIA.",
+    "guestToastTitle": "Sign in to save to My Route",
+    "guestToastDesc": "Create a free account to save your favorite Lima spots.",
+    "createAccountBtn": "Create free account",
+    "signInBtn": "Sign in"
+  },
+  "whatsapp": {
+    "buttonAria": "ExplorIA on WhatsApp (Coming soon)",
+    "buttonTitle": "WhatsApp · Coming in Phase 2",
+    "closeAria": "Close WhatsApp notice",
+    "badge": "Coming soon · Phase 2",
+    "title": "ExplorIA on WhatsApp is on its way",
+    "description": "We are actively building our official WhatsApp integration for Phase 2. Soon you will be able to plan your Lima itineraries right from your chat.",
+    "highlight": "In the meantime, enjoy all text, voice, and photo features right here in our web assistant.",
+    "openWebAssistant": "Use web assistant",
+    "gotIt": "Got it"
   }
 }

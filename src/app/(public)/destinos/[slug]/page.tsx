@@ -145,6 +145,7 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
 
               <Link
                 href={`/?prompt=${encodeURIComponent(dest.prompt)}`}
+                prefetch={false}
                 className="h-[44px] px-6 rounded-full bg-[#FE6E3C] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(254,110,60,0.4)] hover:opacity-95 hover:-translate-y-0.5 transition shrink-0"
               >
                 <Sparkles className="w-4 h-4" />
@@ -224,6 +225,7 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
               <div className="mt-6 pt-5 border-t border-white/10">
                 <Link
                   href={`/?prompt=${encodeURIComponent(dest.prompt)}`}
+                  prefetch={false}
                   className="w-full h-[44px] rounded-full bg-white text-[#151415] text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#FE6E3C] hover:text-white transition"
                 >
                   <Sparkles className="w-4 h-4" />

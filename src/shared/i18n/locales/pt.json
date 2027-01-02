@@ -689,6 +689,24 @@
     "emptyTitle": "Sua rota está vazia",
     "emptySubtitle": "Toque no coração em qualquer destino ou prato de Lima para salvar aqui e pedir à ExplorIA que organize seu dia.",
     "planWithAI": "Montar roteiro com a ExplorIA",
-    "clearAll": "Limpar lista"
+    "clearAll": "Limpar lista",
+    "loading": "Carregando sua rota...",
+    "guestTitle": "Crie sua conta para salvar sua rota",
+    "guestSubtitle": "Cadastre-se grátis ou entre na sua conta para salvar destinos e pratos de Lima, sincronizar entre dispositivos e montar seu roteiro com a ExplorIA.",
+    "guestToastTitle": "Entre para salvar na Minha Rota",
+    "guestToastDesc": "Crie sua conta grátis e salve seus lugares favoritos de Lima.",
+    "createAccountBtn": "Criar conta grátis",
+    "signInBtn": "Entrar"
+  },
+  "whatsapp": {
+    "buttonAria": "ExplorIA no WhatsApp (Em breve)",
+    "buttonTitle": "WhatsApp · Em breve na Fase 2",
+    "closeAria": "Fechar aviso do WhatsApp",
+    "badge": "Em breve · Fase 2",
+    "title": "ExplorIA no WhatsApp está a caminho",
+    "description": "Estamos trabalhando na nossa integração oficial com o WhatsApp para a Fase 2. Em breve você poderá planejar seus roteiros por Lima direto no seu chat.",
+    "highlight": "Enquanto isso, aproveite todos os recursos de texto, voz e fotos no nosso assistente web.",
+    "openWebAssistant": "Usar assistente web",
+    "gotIt": "Entendi"
   }
 }

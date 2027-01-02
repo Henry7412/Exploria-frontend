@@ -2,7 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { Heart } from "lucide-react";
+import { useAuth } from "@/features/auth";
 import { useI18n } from "@/shared/i18n";
+import { useToast } from "@/shared/ui/ToastProvider";
 import {
   useIsSavedInRoute,
   useMyRouteStore,
@@ -30,12 +32,15 @@ export default function SaveToRouteButton({
   className = "",
 }: SaveToRouteButtonProps) {
   const isClient = useIsClient();
+  const { isAuthenticated } = useAuth();
+  const { showToast } = useToast();
   const savedInStore = useIsSavedInRoute(item.id);
   const toggleItem = useMyRouteStore((state) => state.toggleItem);
+  const openDrawer = useMyRouteStore((state) => state.openDrawer);
   const { messages, format } = useI18n();
   const t = messages.myRoute;
 
-  const isSaved = isClient && savedInStore;
+  const isSaved = isClient && isAuthenticated && savedInStore;
   const ariaLabel = isSaved
     ? format(t.removeAria, { title: item.title })
     : format(t.saveAria, { title: item.title });
@@ -43,6 +48,17 @@ export default function SaveToRouteButton({
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     e.preventDefault();
+
+    if (!isAuthenticated) {
+      showToast({
+        title: t.guestToastTitle,
+        description: t.guestToastDesc,
+        tone: "info",
+      });
+      openDrawer();
+      return;
+    }
+
     toggleItem(item);
   };
 

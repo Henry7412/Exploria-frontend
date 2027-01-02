@@ -49,4 +49,26 @@ test.describe("Smoke público de ExplorIA @smoke", () => {
     expect(sitemapXml).toContain("/destinos/puente-de-los-suspiros");
     expect(sitemapXml).toContain("/gastronomia/ceviche-limeno");
   });
+
+  test("src/proxy.ts bloquea /admin sin sesión en servidor (307) y envía Security Headers @smoke", async ({
+    request,
+    page,
+  }) => {
+    const adminRes = await request.get("/admin", { maxRedirects: 0 });
+    expect(adminRes.status()).toBe(307);
+    expect(adminRes.headers()["location"]).toContain("/auth/login?next=%2Fadmin");
+
+    const homeRes = await request.get("/");
+    expect(homeRes.headers()["x-frame-options"]).toBe("DENY");
+    expect(homeRes.headers()["x-content-type-options"]).toBe("nosniff");
+
+    // Verificar en navegador que localStorage no guarda tokens
+    await page.goto("/auth/login");
+    const leaked = await page.evaluate(() => ({
+      access: localStorage.getItem("accessToken"),
+      refresh: localStorage.getItem("refreshToken"),
+    }));
+    expect(leaked.access).toBeNull();
+    expect(leaked.refresh).toBeNull();
+  });
 });

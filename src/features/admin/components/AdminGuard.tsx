@@ -7,7 +7,19 @@ import { useAuth } from "@/features/auth";
 import BrandLogo from "@/shared/ui/BrandLogo";
 
 export default function AdminGuard({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isAdmin, isLoggingOut } = useAuth();
+  const { isAuthenticated, isAdmin, isLoadingSession, isLoggingOut } = useAuth();
+
+  if (isLoadingSession) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F7] flex flex-col items-center justify-center gap-4 p-6">
+        <BrandLogo size="md" />
+        <div className="inline-flex items-center gap-2 text-[13.5px] font-medium text-neutral-500">
+          <Loader2 className="h-4 w-4 animate-spin text-[#FE6E3C]" />
+          <span>Verificando sesión...</span>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoggingOut) {
     return (

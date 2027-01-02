@@ -1,28 +1,96 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Flujos interactivos con Zustand, Server Actions y API simulada", () => {
-  test("guardar paradas en Mi Ruta persiste al recargar la página", async ({ page }) => {
+  test("como invitado Mi Ruta invita a crear cuenta; autenticado guarda y sincroniza por usuario", async ({
+    page,
+  }) => {
+    // 1. Invitado: tocar Guardar en Mi Ruta NO guarda y muestra aviso + CTA de registro/login
     await page.goto("/destinos/puente-de-los-suspiros");
 
     const saveBtn = page.getByRole("button", {
       name: /Guardar Puente de los Suspiros en Mi Ruta/i,
     });
+    await expect(saveBtn).toHaveAttribute("aria-pressed", "false");
     await saveBtn.click();
+
+    const guestDialog = page.getByRole("dialog", { name: /Mi Ruta por Lima/i });
+    await expect(guestDialog).toBeVisible();
+    await expect(guestDialog.getByText(/Crea tu cuenta para guardar tu ruta/i)).toBeVisible();
+    await expect(guestDialog.getByRole("button", { name: /Crear cuenta gratis/i })).toBeVisible();
+    await expect(saveBtn).toHaveAttribute("aria-pressed", "false");
+
+    // 2. Usuario autenticado: persiste y recupera su propia ruta desde /api/v1/user/my-route
+    let serverSavedRoute: unknown[] = [];
+    const fakeFutureJwt = [
+      Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url"),
+      Buffer.from(JSON.stringify({ sub: "user-e2e-1", role: "USER", exp: 4102444800 })).toString(
+        "base64url"
+      ),
+      "signature",
+    ].join(".");
+
+    await page.addInitScript(() => {
+      window.sessionStorage.setItem("exploria:tab-auth", "1");
+    });
+
+    await page.route("**/api/auth/session", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          authenticated: true,
+          accessToken: fakeFutureJwt,
+          user: {
+            username: "viajero_e2e",
+            names: "Ana",
+            lastNames: "Viajera",
+            role: "USER",
+          },
+        }),
+      });
+    });
+
+    await page.route("**/api/v1/user/my-route", async (route) => {
+      if (route.request().method() === "PUT") {
+        const body = route.request().postDataJSON() as { items?: unknown[] };
+        serverSavedRoute = Array.isArray(body?.items) ? body.items : [];
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { items: serverSavedRoute } }),
+      });
+    });
+
+    const initialRouteSync = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/user/my-route") && res.request().method() === "GET"
+    );
+    await page.goto("/destinos/puente-de-los-suspiros");
+    await initialRouteSync;
+
+    const saveSync = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/user/my-route") && res.request().method() === "PUT"
+    );
+    await saveBtn.click();
+    await saveSync;
 
     const removeBtn = page.getByRole("button", {
       name: /Quitar Puente de los Suspiros de Mi Ruta/i,
     });
     await expect(removeBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Recarga completa para verificar persistencia de Zustand (localStorage)
+    // Recarga completa: hidrata exclusivamente desde el endpoint del usuario autenticado
+    const reloadSync = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/user/my-route") && res.request().method() === "GET"
+    );
     await page.reload();
+    await reloadSync;
     await expect(removeBtn).toHaveAttribute("aria-pressed", "true");
 
-    // Abre el drawer de Mi Ruta desde el header
     await page.getByRole("button", { name: "Mi Ruta", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: /Mi Ruta por Lima/i });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("Puente de los Suspiros")).toBeVisible();
+    const userDialog = page.getByRole("dialog", { name: /Mi Ruta por Lima/i });
+    await expect(userDialog).toBeVisible();
+    await expect(userDialog.getByText("Puente de los Suspiros")).toBeVisible();
   });
 
   test("el formulario de Tips de viajeros valida en servidor y publica con Server Action", async ({

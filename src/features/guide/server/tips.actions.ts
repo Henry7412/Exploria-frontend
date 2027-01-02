@@ -1,12 +1,10 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
 import { getDestinationBySlug } from "@/features/guide/data/guide.catalog";
 import {
   validateTravelerTipInput,
   type TravelerTipActionState,
 } from "@/features/guide/lib/tips.validation";
-import { destinationTipsTag } from "./tips.queries";
 import { appendDestinationTipToStore } from "./tips.store";
 
 export async function submitTravelerTipAction(
@@ -38,14 +36,13 @@ export async function submitTravelerTipAction(
     };
   }
 
-  await appendDestinationTipToStore(destination.slug, validation.data);
-
-  // Invalida la caché del destino inmediatamente (Next.js 16 CacheLifeConfig expire: 0)
-  revalidateTag(destinationTipsTag(destination.slug), { expire: 0 });
+  const createdTip = await appendDestinationTipToStore(destination.slug, validation.data);
 
   return {
     ok: true,
     message: "Gracias por compartir tu consejo. Ya está visible en esta guía.",
+    submittedAt: Date.now(),
+    createdTip,
     errors: {},
     values: {
       author: "",

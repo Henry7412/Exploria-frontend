@@ -15,9 +15,15 @@ type Props = {
   onOpenRegister: () => void;
   onClose: () => void;
   onOpenForgot: () => void;
+  redirectTo?: string | null;
 };
 
-export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Props) {
+export default function LoginForm({
+  onOpenRegister,
+  onClose,
+  onOpenForgot,
+  redirectTo = null,
+}: Props) {
   const router = useRouter();
   const { login } = useAuth();
   const { showToast } = useToast();
@@ -80,9 +86,11 @@ export default function LoginForm({ onOpenRegister, onClose, onOpenForgot }: Pro
 
       onClose();
       if (resolvedRole === "ADMIN") {
-        router.replace("/admin");
+        router.replace(redirectTo || "/admin");
       } else {
-        router.push("/");
+        const safeTarget =
+          redirectTo && !redirectTo.startsWith("/admin") ? redirectTo : "/";
+        router.push(safeTarget);
       }
     } catch (err: unknown) {
       setError(getErrorMessage(err, t.errInvalid));

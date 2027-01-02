@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Bookmark } from "lucide-react";
+import { useAuth } from "@/features/auth";
 import { useI18n } from "@/shared/i18n";
 import {
   useMyRouteStore,
@@ -32,12 +33,13 @@ export default function MyRouteNavButton({
   onBeforeOpen,
 }: MyRouteNavButtonProps) {
   const isClient = useIsClient();
+  const { isAuthenticated } = useAuth();
   const countInStore = useRouteCount();
   const openDrawer = useMyRouteStore((state) => state.openDrawer);
   const { messages } = useI18n();
   const t = messages.myRoute;
 
-  const count = isClient ? countInStore : 0;
+  const count = isClient && isAuthenticated ? countInStore : 0;
 
   return (
     <>

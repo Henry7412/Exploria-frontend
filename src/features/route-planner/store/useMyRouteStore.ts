@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { devtools, persist } from "zustand/middleware";
+import { devtools } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
+import { saveMyRoute } from "@/features/route-planner/api/myRoute.api";
 import type { Locale } from "@/shared/i18n";
 
 export type SavedRouteKind = "destination" | "gastronomy";
@@ -20,8 +21,14 @@ export type SavedRouteItem = {
 export type NewSavedRouteItem = Omit<SavedRouteItem, "addedAt">;
 
 export type MyRouteState = {
+  ownerKey: string | null;
   items: SavedRouteItem[];
+  loading: boolean;
+  hydrated: boolean;
   drawerOpen: boolean;
+  startLoading: (ownerKey: string) => void;
+  hydrateForUser: (ownerKey: string, items: SavedRouteItem[]) => void;
+  resetForLogout: () => void;
   toggleItem: (item: NewSavedRouteItem) => void;
   removeItem: (id: string) => void;
   moveItem: (id: string, direction: "up" | "down") => void;
@@ -32,65 +39,120 @@ export type MyRouteState = {
 
 export const MY_ROUTE_STORAGE_KEY = "exploria:my-route";
 
+/** Purga cualquier resto heredado de localStorage compartido entre usuarios. */
+export function purgeLegacyMyRouteStorage(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(MY_ROUTE_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+function syncWithServer(
+  ownerKey: string,
+  previousItems: SavedRouteItem[],
+  nextItems: SavedRouteItem[],
+  getState: () => MyRouteState,
+  setState: (partial: Partial<MyRouteState>) => void
+): void {
+  void saveMyRoute(nextItems).catch(() => {
+    // Solo revertir si seguimos en la misma sesión de usuario.
+    if (getState().ownerKey === ownerKey) {
+      setState({ items: previousItems });
+    }
+  });
+}
+
 export const useMyRouteStore = create<MyRouteState>()(
   devtools(
-    persist(
-      (set) => ({
-        items: [],
-        drawerOpen: false,
+    (set, get) => ({
+      ownerKey: null,
+      items: [],
+      loading: false,
+      hydrated: false,
+      drawerOpen: false,
 
-        toggleItem: (item) =>
-          set(
-            (state) => {
-              const exists = state.items.some((entry) => entry.id === item.id);
-              if (exists) {
-                return {
-                  items: state.items.filter((entry) => entry.id !== item.id),
-                };
-              }
-              return {
-                items: [...state.items, { ...item, addedAt: Date.now() }],
-              };
-            },
-            false,
-            "myRoute/toggleItem"
-          ),
+      startLoading: (ownerKey) =>
+        set(
+          { ownerKey, items: [], loading: true, hydrated: false },
+          false,
+          "myRoute/startLoading"
+        ),
 
-        removeItem: (id) =>
-          set(
-            (state) => ({
-              items: state.items.filter((entry) => entry.id !== id),
-            }),
-            false,
-            "myRoute/removeItem"
-          ),
+      hydrateForUser: (ownerKey, items) =>
+        set(
+          { ownerKey, items, loading: false, hydrated: true },
+          false,
+          "myRoute/hydrateForUser"
+        ),
 
-        moveItem: (id, direction) =>
-          set(
-            (state) => {
-              const index = state.items.findIndex((entry) => entry.id === id);
-              if (index < 0) return state;
-              const targetIndex = direction === "up" ? index - 1 : index + 1;
-              if (targetIndex < 0 || targetIndex >= state.items.length) return state;
-              const next = [...state.items];
-              const [moved] = next.splice(index, 1);
-              next.splice(targetIndex, 0, moved);
-              return { items: next };
-            },
-            false,
-            "myRoute/moveItem"
-          ),
+      resetForLogout: () =>
+        set(
+          {
+            ownerKey: null,
+            items: [],
+            loading: false,
+            hydrated: false,
+            drawerOpen: false,
+          },
+          false,
+          "myRoute/resetForLogout"
+        ),
 
-        clearRoute: () => set({ items: [] }, false, "myRoute/clearRoute"),
-        openDrawer: () => set({ drawerOpen: true }, false, "myRoute/openDrawer"),
-        closeDrawer: () => set({ drawerOpen: false }, false, "myRoute/closeDrawer"),
-      }),
-      {
-        name: MY_ROUTE_STORAGE_KEY,
-        version: 1,
-        partialize: (state) => ({ items: state.items }),
-      }
-    ),
+      toggleItem: (item) => {
+        const state = get();
+        if (!state.ownerKey) return;
+
+        const exists = state.items.some((entry) => entry.id === item.id);
+        const nextItems = exists
+          ? state.items.filter((entry) => entry.id !== item.id)
+          : [...state.items, { ...item, addedAt: Date.now() }];
+
+        set({ items: nextItems }, false, "myRoute/toggleItem");
+        syncWithServer(state.ownerKey, state.items, nextItems, get, set);
+      },
+
+      removeItem: (id) => {
+        const state = get();
+        if (!state.ownerKey) return;
+
+        const nextItems = state.items.filter((entry) => entry.id !== id);
+        if (nextItems.length === state.items.length) return;
+
+        set({ items: nextItems }, false, "myRoute/removeItem");
+        syncWithServer(state.ownerKey, state.items, nextItems, get, set);
+      },
+
+      moveItem: (id, direction) => {
+        const state = get();
+        if (!state.ownerKey) return;
+
+        const index = state.items.findIndex((entry) => entry.id === id);
+        if (index < 0) return;
+        const targetIndex = direction === "up" ? index - 1 : index + 1;
+        if (targetIndex < 0 || targetIndex >= state.items.length) return;
+
+        const nextItems = [...state.items];
+        const [moved] = nextItems.splice(index, 1);
+        nextItems.splice(targetIndex, 0, moved);
+
+        set({ items: nextItems }, false, "myRoute/moveItem");
+        syncWithServer(state.ownerKey, state.items, nextItems, get, set);
+      },
+
+      clearRoute: () => {
+        const state = get();
+        if (!state.ownerKey) return;
+        if (state.items.length === 0) return;
+
+        set({ items: [] }, false, "myRoute/clearRoute");
+        syncWithServer(state.ownerKey, state.items, [], get, set);
+      },
+
+      openDrawer: () => set({ drawerOpen: true }, false, "myRoute/openDrawer"),
+      closeDrawer: () => set({ drawerOpen: false }, false, "myRoute/closeDrawer"),
+    }),
     { name: "MyRouteStore" }
   )
 );

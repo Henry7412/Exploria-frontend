@@ -6,9 +6,22 @@ export type TravelerTipInput = {
 
 export type TravelerTipFieldErrors = Partial<Record<"author" | "rating" | "tip", string>>;
 
+export type TravelerTipRecord = {
+  id: string;
+  slug: string;
+  author: string;
+  rating: number;
+  tip: string;
+  createdAt: string;
+};
+
+export const TRAVELER_TIP_CREATED_EVENT = "exploria:traveler-tip-created";
+
 export type TravelerTipActionState = {
   ok: boolean;
   message: string;
+  submittedAt?: number;
+  createdTip?: TravelerTipRecord;
   errors: TravelerTipFieldErrors;
   values: {
     author: string;

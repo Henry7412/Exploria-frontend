@@ -61,14 +61,15 @@ export async function deleteUserChat(chatId: string): Promise<void> {
 export async function getChatMessages(
   chatId: string,
   page = 1,
-  pageSize = 50
+  pageSize = 50,
+  deviceId?: string
 ): Promise<ChatHistoryResponse> {
   const { data } = await httpRequest<ChatHistoryResponse>(
     `/api/v1/landing/chat/${chatId}/messages`,
     {
       method: "GET",
       auth: true,
-      query: { page, pageSize },
+      query: { page, pageSize, ...(deviceId ? { deviceId } : {}) },
       errorMessage: "No se pudo cargar el historial.",
     }
   );

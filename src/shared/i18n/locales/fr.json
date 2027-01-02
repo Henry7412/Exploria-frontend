@@ -689,6 +689,24 @@
     "emptyTitle": "Votre parcours est vide",
     "emptySubtitle": "Cliquez sur le cœur sur un lieu ou un plat de Lima pour l'enregistrer ici et demander à ExplorIA d'organiser votre journée.",
     "planWithAI": "Créer l'itinéraire avec ExplorIA",
-    "clearAll": "Vider la liste"
+    "clearAll": "Vider la liste",
+    "loading": "Chargement de votre parcours...",
+    "guestTitle": "Créez votre compte pour enregistrer votre parcours",
+    "guestSubtitle": "Inscrivez-vous gratuitement ou connectez-vous pour enregistrer vos lieux et plats à Lima, les synchroniser entre appareils et créer votre itinéraire avec ExplorIA.",
+    "guestToastTitle": "Connectez-vous pour enregistrer dans Mon Parcours",
+    "guestToastDesc": "Créez un compte gratuit pour sauvegarder vos favoris à Lima.",
+    "createAccountBtn": "Créer un compte gratuit",
+    "signInBtn": "Se connecter"
+  },
+  "whatsapp": {
+    "buttonAria": "ExplorIA sur WhatsApp (Bientôt disponible)",
+    "buttonTitle": "WhatsApp · Bientôt en Phase 2",
+    "closeAria": "Fermer l'avis WhatsApp",
+    "badge": "Bientôt disponible · Phase 2",
+    "title": "ExplorIA sur WhatsApp arrive bientôt",
+    "description": "Nous travaillons actuellement sur notre intégration officielle avec WhatsApp pour la Phase 2. Vous pourrez bientôt planifier vos itinéraires à Lima directement depuis votre chat.",
+    "highlight": "En attendant, profitez de toutes les fonctions texte, voix et photo sur notre assistant web.",
+    "openWebAssistant": "Utiliser l'assistant web",
+    "gotIt": "Compris"
   }
 }

@@ -97,7 +97,11 @@ export default function LandingView({
         onPromptConsumed={handlePromptConsumed}
       />
 
-      <MyRouteDrawer onAskAssistant={handleAskAssistant} />
+      <MyRouteDrawer
+        onAskAssistant={handleAskAssistant}
+        onOpenLogin={() => setOpenLogin(true)}
+        onOpenRegister={() => setOpenRegister(true)}
+      />
 
       <Footer onOpenChat={() => handleAskAssistant()} />
 
@@ -131,11 +135,13 @@ export default function LandingView({
         }}
       />
 
-      {!chatOpen && env.whatsappPhone && (
+      {!chatOpen && (
         <WhatsappWidget
-          phoneE164={env.whatsappPhone}
+          phoneE164={env.whatsappPhone || undefined}
           message={env.whatsappText || undefined}
           position="bottom-right"
+          comingSoon
+          onOpenChat={() => handleAskAssistant()}
         />
       )}
     </main>

@@ -87,7 +87,7 @@ export function useChatbot(
   const localizedPlanName = getLocalizedPlanName(plan.planName, i18n, plan.planLabel);
 
   const authSessionKey = isAuthenticated
-    ? `user:${user?.username || user?.names || "auth"}`
+    ? `user:${user?.username || `${user?.names ?? ""}:${user?.lastNames ?? ""}` || "auth"}`
     : "guest";
 
   const i18nRef = useRef(i18n);
@@ -215,8 +215,12 @@ export function useChatbot(
           setChatId(null);
           setInput("");
           setPrefsOpen(false);
+          setPrefsUserMode(false);
+          setPrefs(INITIAL_PREFS);
           setHistoryOpen(false);
           setHistoryItems([]);
+          setHistoryError(null);
+          setDeletingChatId(null);
           setMessages([
             {
               id: "welcome",
@@ -271,7 +275,7 @@ export function useChatbot(
             : [],
         });
 
-        const history = await getChatMessages(chat._id, 1, 50);
+        const history = await getChatMessages(chat._id, 1, 50, deviceId);
         if (!active) return;
 
         const currentI18n = i18nRef.current;
@@ -571,7 +575,7 @@ export function useChatbot(
       try {
         setInitializing(true);
         setLoading(true);
-        const history = await getChatMessages(targetChatId, 1, 50);
+        const history = await getChatMessages(targetChatId, 1, 50, deviceId);
         const currentI18n = i18nRef.current;
         const mapped = history.items.map((item) => toUiMsg(item, currentI18n));
         setChatId(targetChatId);
@@ -595,7 +599,7 @@ export function useChatbot(
         setLoading(false);
       }
     },
-    [chatId, stopVoiceMode, clearPendingImages, appendSystemMessage]
+    [chatId, deviceId, stopVoiceMode, clearPendingImages, appendSystemMessage]
   );
 
   const handleDeleteChat = useCallback(
