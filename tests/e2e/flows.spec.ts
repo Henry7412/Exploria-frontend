@@ -50,6 +50,31 @@ test.describe("Flujos interactivos con Zustand, Server Actions y API simulada", 
       });
     });
 
+    await page.route("**/api/v1/landing/credits/balance", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { availableCredits: 20, pendingCredits: 0 } }),
+      });
+    });
+
+    await page.route("**/api/v1/landing/plan/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            planName: "PLAN_FREE",
+            planLabel: "Plan Gratuito",
+            canUseText: true,
+            canUseVoice: false,
+            canUseImages: false,
+            expiresAt: null,
+          },
+        }),
+      });
+    });
+
     await page.route("**/api/v1/user/my-route", async (route) => {
       if (route.request().method() === "PUT") {
         const body = route.request().postDataJSON() as { items?: unknown[] };
