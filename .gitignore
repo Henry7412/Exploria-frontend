@@ -43,4 +43,7 @@ next-env.d.ts
 
 .pnpm-store/
 .idea/
+/.data/
+/playwright-report/
+/test-results/
 

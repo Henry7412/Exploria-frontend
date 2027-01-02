@@ -4,26 +4,26 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth";
 import { useCredits } from "@/features/credits";
+import { getLocalizedPlanName, useI18n } from "@/shared/i18n";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { getOrCreateDeviceId } from "@/shared/lib/storage";
 import {
   chatMemorySync,
+  deleteUserChat,
   getChatMessages,
   getOrCreateChat,
+  listUserChats,
   newChat,
   requestRecommendation,
   sendAudioMessage,
   sendChatMessage,
   sendChatMessageMultipart,
 } from "@/features/chatbot/api/chat.api";
-import {
-  ACTION_LABELS,
-  DEFAULT_CHAT_ACTIONS,
-  WELCOME_MESSAGE,
-} from "@/features/chatbot/constants/chat.actions";
+import { DEFAULT_CHAT_ACTIONS } from "@/features/chatbot/constants/chat.actions";
 import { ProfessionalViewEnum, VoiceToneEnum } from "@/features/chatbot/constants/chat.enums";
 import { safeUuid, toUiMsg } from "@/features/chatbot/lib/chat.mappers";
 import type {
+  ChatHistoryItem,
   ChatPreferencesForm,
   PendingChatImage,
   UiChatMessage,
@@ -41,6 +41,7 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
 ]);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_PENDING_IMAGES = 5;
+const GUEST_CHAT_SESSION_KEY = "exploria:guestChatActive";
 
 const INITIAL_PREFS: ChatPreferencesForm = {
   jobTitle: "",
@@ -51,14 +52,49 @@ const INITIAL_PREFS: ChatPreferencesForm = {
   voiceTones: [],
 };
 
+function readGuestSessionActive(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(GUEST_CHAT_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeGuestSessionActive(active: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (active) {
+      window.sessionStorage.setItem(GUEST_CHAT_SESSION_KEY, "1");
+    } else {
+      window.sessionStorage.removeItem(GUEST_CHAT_SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function useChatbot(
   open: boolean,
   pendingPrompt?: string | null,
   onPromptConsumed?: () => void
 ) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { applyRemainingCredits, refreshCredits, plan } = useCredits();
+  const { locale, messages: i18n, format } = useI18n();
+  const tMsg = i18n.chatbot.messages;
+  const localizedPlanName = getLocalizedPlanName(plan.planName, i18n, plan.planLabel);
+
+  const authSessionKey = isAuthenticated
+    ? `user:${user?.username || `${user?.names ?? ""}:${user?.lastNames ?? ""}` || "auth"}`
+    : "guest";
+
+  const i18nRef = useRef(i18n);
+  useEffect(() => {
+    i18nRef.current = i18n;
+  }, [i18n]);
+
   const deviceId = useMemo(() => getOrCreateDeviceId(), []);
   const { recording, audioLevel, speechDetected, start, stop, cancel } = useAudioRecorder();
   const {
@@ -67,7 +103,17 @@ export function useChatbot(
     speakingMessageId,
     speak,
     stop: stopSpeech,
-  } = useSpeechSynthesis();
+  } = useSpeechSynthesis(locale);
+
+  const welcomeMessage = useMemo<UiChatMessage>(
+    () => ({
+      id: "welcome",
+      role: "model",
+      text: i18n.chatbot.welcome.greeting,
+      actions: DEFAULT_CHAT_ACTIONS,
+    }),
+    [i18n.chatbot.welcome.greeting]
+  );
 
   const [chatId, setChatId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -75,11 +121,17 @@ export function useChatbot(
   const [initializing, setInitializing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState<string | null>(null);
-  const [messages, setMessages] = useState<UiChatMessage[]>([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState<UiChatMessage[]>(() => [welcomeMessage]);
 
   const [voiceModeActive, setVoiceModeActive] = useState(false);
   const [voicePhase, setVoicePhase] = useState<VoicePhase>("idle");
   const [voiceAutoSpeak, setVoiceAutoSpeak] = useState(true);
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyItems, setHistoryItems] = useState<ChatHistoryItem[]>([]);
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
 
   const chatIdRef = useRef<string | null>(null);
   const voiceModeActiveRef = useRef(false);
@@ -88,6 +140,7 @@ export function useChatbot(
   const pendingImagesRef = useRef<PendingChatImage[]>([]);
   const sentPreviewUrlsRef = useRef<string[]>([]);
   const startListeningRef = useRef<((sessionId: number) => Promise<void>) | null>(null);
+  const lastAuthKeyRef = useRef<string>(authSessionKey);
 
   useEffect(() => {
     chatIdRef.current = chatId;
@@ -135,11 +188,51 @@ export function useChatbot(
     stopSpeech();
   }, [cancel, stopSpeech]);
 
+  const clearPendingImages = useCallback(() => {
+    setPendingImages((prev) => {
+      prev.forEach((img) => URL.revokeObjectURL(img.previewUrl));
+      return [];
+    });
+  }, []);
+
   useEffect(() => {
     if (!open) {
       stopVoiceMode();
     }
   }, [open, stopVoiceMode]);
+
+  // Al cerrar sesión o cambiar de usuario con el chat cerrado, limpia la marca de sesión invitada
+  useEffect(() => {
+    if (lastAuthKeyRef.current !== authSessionKey) {
+      lastAuthKeyRef.current = authSessionKey;
+      if (!isAuthenticated) {
+        writeGuestSessionActive(false);
+      }
+      if (!open) {
+        queueMicrotask(() => {
+          stopVoiceMode();
+          clearPendingImages();
+          setChatId(null);
+          setInput("");
+          setPrefsOpen(false);
+          setPrefsUserMode(false);
+          setPrefs(INITIAL_PREFS);
+          setHistoryOpen(false);
+          setHistoryItems([]);
+          setHistoryError(null);
+          setDeletingChatId(null);
+          setMessages([
+            {
+              id: "welcome",
+              role: "model",
+              text: i18nRef.current.chatbot.welcome.greeting,
+              actions: DEFAULT_CHAT_ACTIONS,
+            },
+          ]);
+        });
+      }
+    }
+  }, [authSessionKey, isAuthenticated, open, stopVoiceMode, clearPendingImages]);
 
   useEffect(() => {
     if (!open) return;
@@ -147,10 +240,25 @@ export function useChatbot(
 
     (async () => {
       try {
+        stopVoiceMode();
+        clearPendingImages();
+        setPrefsOpen(false);
+        setHistoryOpen(false);
+        setHistoryItems([]);
         setInitializing(true);
         setLoading(true);
-        const chat = await getOrCreateChat(deviceId);
+
+        // Si es invitado en una pestaña nueva (o acaba de cerrar sesión), inicia conversación limpia.
+        const shouldForceNewGuest = !isAuthenticated && !readGuestSessionActive();
+        const chat = await getOrCreateChat(
+          deviceId,
+          shouldForceNewGuest ? { forceNew: true } : undefined
+        );
         if (!active) return;
+
+        if (!isAuthenticated) {
+          writeGuestSessionActive(true);
+        }
 
         setChatId(chat._id);
         setPrefsUserMode(Boolean(chat.user));
@@ -167,16 +275,26 @@ export function useChatbot(
             : [],
         });
 
-        const history = await getChatMessages(chat._id, 1, 50);
+        const history = await getChatMessages(chat._id, 1, 50, deviceId);
         if (!active) return;
 
-        const mapped = history.items.map(toUiMsg);
+        const currentI18n = i18nRef.current;
+        const mapped = history.items.map((item) => toUiMsg(item, currentI18n));
         setMessages(
-          mapped.length ? mapped : [{ ...WELCOME_MESSAGE, actions: DEFAULT_CHAT_ACTIONS }]
+          mapped.length
+            ? mapped
+            : [
+                {
+                  id: "welcome",
+                  role: "model",
+                  text: currentI18n.chatbot.welcome.greeting,
+                  actions: DEFAULT_CHAT_ACTIONS,
+                },
+              ]
         );
       } catch (e: unknown) {
         if (active) {
-          appendSystemMessage(getErrorMessage(e, "Error al iniciar el chat."));
+          appendSystemMessage(getErrorMessage(e, i18nRef.current.chatbot.messages.initError));
         }
       } finally {
         if (active) {
@@ -189,7 +307,15 @@ export function useChatbot(
     return () => {
       active = false;
     };
-  }, [open, deviceId, appendSystemMessage]);
+  }, [
+    open,
+    deviceId,
+    isAuthenticated,
+    authSessionKey,
+    stopVoiceMode,
+    clearPendingImages,
+    appendSystemMessage,
+  ]);
 
   const markMessageTyped = useCallback((id: string) => {
     setMessages((prev) =>
@@ -218,22 +344,22 @@ export function useChatbot(
 
       try {
         setLoading(true);
-        setLoadingStatus("Escribiendo respuesta...");
+        setLoadingStatus(tMsg.typing);
         const resp = await sendChatMessage(chatId, deviceId, value);
-        const uiMsg = toUiMsg(resp);
+        const uiMsg = toUiMsg(resp, i18nRef.current);
         setMessages((prev) => [
           ...prev,
           uiMsg.role === "model" ? { ...uiMsg, animateTyping: true } : uiMsg,
         ]);
         syncCreditsFromResponse(resp);
       } catch (e: unknown) {
-        appendSystemMessage(getErrorMessage(e, "No se pudo enviar el mensaje."));
+        appendSystemMessage(getErrorMessage(e, tMsg.sendError));
       } finally {
         setLoading(false);
         setLoadingStatus(null);
       }
     },
-    [chatId, deviceId, loading, appendSystemMessage, syncCreditsFromResponse]
+    [chatId, deviceId, loading, tMsg.typing, tMsg.sendError, appendSystemMessage, syncCreditsFromResponse]
   );
 
   const removePendingImage = useCallback((id: string) => {
@@ -244,13 +370,6 @@ export function useChatbot(
     });
   }, []);
 
-  const clearPendingImages = useCallback(() => {
-    setPendingImages((prev) => {
-      prev.forEach((img) => URL.revokeObjectURL(img.previewUrl));
-      return [];
-    });
-  }, []);
-
   const sendText = useCallback(async () => {
     const value = input.trim();
     const imagesToSend = pendingImages;
@@ -258,7 +377,7 @@ export function useChatbot(
 
     if (imagesToSend.length > 0) {
       if (!isAuthenticated) {
-        appendSystemMessage("Inicia sesión para enviar imágenes.");
+        appendSystemMessage(tMsg.loginForImages);
         return;
       }
 
@@ -268,7 +387,9 @@ export function useChatbot(
       sentPreviewUrlsRef.current.push(...previewUrls);
 
       const fallbackText =
-        imagesToSend.length > 1 ? `${imagesToSend.length} imágenes enviadas` : "Imagen enviada";
+        imagesToSend.length > 1
+          ? format(i18n.chatbot.imagesSent, { count: imagesToSend.length })
+          : i18n.chatbot.imageSent;
 
       setMessages((prev) => [
         ...prev,
@@ -284,7 +405,7 @@ export function useChatbot(
       try {
         setLoading(true);
         setLoadingStatus(
-          imagesToSend.length > 1 ? "Analizando tus imágenes..." : "Analizando tu imagen..."
+          imagesToSend.length > 1 ? tMsg.analyzingImages : tMsg.analyzingImage
         );
         const resp = await sendChatMessageMultipart(
           chatId,
@@ -292,14 +413,14 @@ export function useChatbot(
           value || undefined,
           imagesToSend.map((img) => img.file)
         );
-        const uiMsg = toUiMsg(resp);
+        const uiMsg = toUiMsg(resp, i18nRef.current);
         setMessages((prev) => [
           ...prev,
           uiMsg.role === "model" ? { ...uiMsg, animateTyping: true } : uiMsg,
         ]);
         syncCreditsFromResponse(resp);
       } catch (e: unknown) {
-        appendSystemMessage(getErrorMessage(e, "No se pudo enviar la imagen."));
+        appendSystemMessage(getErrorMessage(e, tMsg.sendImageError));
       } finally {
         setLoading(false);
         setLoadingStatus(null);
@@ -319,6 +440,10 @@ export function useChatbot(
     sendPrompt,
     appendSystemMessage,
     syncCreditsFromResponse,
+    tMsg,
+    i18n.chatbot.imageSent,
+    i18n.chatbot.imagesSent,
+    format,
   ]);
 
   useEffect(() => {
@@ -354,32 +479,44 @@ export function useChatbot(
 
       if (!chatId || loading) return;
 
-      const human = ACTION_LABELS[action] ?? action;
+      const actionLabels = i18n.chatbot.actions as Record<string, string>;
+      const human = actionLabels[action] ?? action;
       setMessages((prev) => [...prev, { id: safeUuid(), role: "user", text: human }]);
 
       try {
         setLoading(true);
-        setLoadingStatus("Buscando recomendaciones...");
+        setLoadingStatus(tMsg.searchingRecs);
         const resp = await requestRecommendation(chatId, deviceId, action);
-        const uiMsg = toUiMsg(resp);
+        const uiMsg = toUiMsg(resp, i18nRef.current);
         setMessages((prev) => [
           ...prev,
           uiMsg.role === "model" ? { ...uiMsg, animateTyping: true } : uiMsg,
         ]);
         syncCreditsFromResponse(resp);
       } catch (e: unknown) {
-        appendSystemMessage(getErrorMessage(e, "No se pudo generar la recomendación."));
+        appendSystemMessage(getErrorMessage(e, tMsg.recError));
       } finally {
         setLoading(false);
         setLoadingStatus(null);
       }
     },
-    [chatId, deviceId, loading, appendSystemMessage, router, syncCreditsFromResponse]
+    [
+      chatId,
+      deviceId,
+      loading,
+      i18n.chatbot.actions,
+      tMsg.searchingRecs,
+      tMsg.recError,
+      appendSystemMessage,
+      router,
+      syncCreditsFromResponse,
+    ]
   );
 
   const handleNewChat = useCallback(async () => {
     if (loading) return;
     stopVoiceMode();
+    setHistoryOpen(false);
 
     try {
       setLoading(true);
@@ -389,13 +526,112 @@ export function useChatbot(
       clearPendingImages();
       sentPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       sentPreviewUrlsRef.current.length = 0;
-      setMessages([{ ...WELCOME_MESSAGE, actions: DEFAULT_CHAT_ACTIONS }]);
+      setMessages([welcomeMessage]);
     } catch (e: unknown) {
-      appendSystemMessage(getErrorMessage(e, "No se pudo crear un nuevo chat."));
+      appendSystemMessage(getErrorMessage(e, tMsg.newChatError));
     } finally {
       setLoading(false);
     }
-  }, [deviceId, loading, stopVoiceMode, clearPendingImages, appendSystemMessage]);
+  }, [deviceId, loading, stopVoiceMode, clearPendingImages, welcomeMessage, tMsg.newChatError, appendSystemMessage]);
+
+  const loadChatHistory = useCallback(async () => {
+    if (!isAuthenticated) {
+      setHistoryItems([]);
+      setHistoryError(null);
+      return;
+    }
+
+    try {
+      setHistoryLoading(true);
+      setHistoryError(null);
+      const items = await listUserChats();
+      setHistoryItems(items);
+    } catch (e: unknown) {
+      setHistoryError(getErrorMessage(e, i18nRef.current.chatbot.history.loadError));
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  const handleOpenHistory = useCallback(() => {
+    setPrefsOpen(false);
+    setHistoryOpen(true);
+    if (isAuthenticated) {
+      void loadChatHistory();
+    }
+  }, [isAuthenticated, loadChatHistory]);
+
+  const handleSelectChat = useCallback(
+    async (targetChatId: string) => {
+      if (targetChatId === chatId) {
+        setHistoryOpen(false);
+        return;
+      }
+
+      stopVoiceMode();
+      clearPendingImages();
+      setHistoryOpen(false);
+
+      try {
+        setInitializing(true);
+        setLoading(true);
+        const history = await getChatMessages(targetChatId, 1, 50, deviceId);
+        const currentI18n = i18nRef.current;
+        const mapped = history.items.map((item) => toUiMsg(item, currentI18n));
+        setChatId(targetChatId);
+        setInput("");
+        setMessages(
+          mapped.length
+            ? mapped
+            : [
+                {
+                  id: "welcome",
+                  role: "model",
+                  text: currentI18n.chatbot.welcome.greeting,
+                  actions: DEFAULT_CHAT_ACTIONS,
+                },
+              ]
+        );
+      } catch (e: unknown) {
+        appendSystemMessage(getErrorMessage(e, i18nRef.current.chatbot.history.selectError));
+      } finally {
+        setInitializing(false);
+        setLoading(false);
+      }
+    },
+    [chatId, deviceId, stopVoiceMode, clearPendingImages, appendSystemMessage]
+  );
+
+  const handleDeleteChat = useCallback(
+    async (targetChatId: string) => {
+      if (deletingChatId) return;
+
+      try {
+        setDeletingChatId(targetChatId);
+        setHistoryError(null);
+        await deleteUserChat(targetChatId);
+        setHistoryItems((prev) => prev.filter((item) => item._id !== targetChatId));
+
+        if (targetChatId === chatId) {
+          const newChatId = await newChat(deviceId);
+          setChatId(newChatId);
+          setInput("");
+          clearPendingImages();
+          setMessages([welcomeMessage]);
+        }
+      } catch (e: unknown) {
+        setHistoryError(getErrorMessage(e, i18nRef.current.chatbot.history.deleteError));
+      } finally {
+        setDeletingChatId(null);
+      }
+    },
+    [deletingChatId, chatId, deviceId, clearPendingImages, welcomeMessage]
+  );
+
+  const handleHistorySignIn = useCallback(() => {
+    setHistoryOpen(false);
+    router.push("/auth/login");
+  }, [router]);
 
   const appendPlanUpgradeNotice = useCallback((text: string) => {
     setMessages((prev) => {
@@ -409,38 +645,44 @@ export function useChatbot(
     if (loading) return false;
 
     if (!isAuthenticated) {
-      appendSystemMessage("Para enviar imágenes debes iniciar sesión.");
+      appendSystemMessage(tMsg.loginForImagesPick);
       return false;
     }
 
     if (!plan.canUseImages) {
-      appendPlanUpgradeNotice(
-        `Tu ${plan.planLabel} no incluye análisis de imágenes. Mejora al Plan Mensual para enviar fotos y analizarlas con ExplorIA.`
-      );
+      appendPlanUpgradeNotice(format(tMsg.upgradeImages, { plan: localizedPlanName }));
       return false;
     }
 
     if (!chatId) {
-      appendSystemMessage("Aún no se inició el chat.");
+      appendSystemMessage(tMsg.chatNotStarted);
       return false;
     }
 
     return true;
-  }, [chatId, isAuthenticated, loading, plan.canUseImages, plan.planLabel, appendSystemMessage, appendPlanUpgradeNotice]);
+  }, [
+    chatId,
+    isAuthenticated,
+    loading,
+    plan.canUseImages,
+    localizedPlanName,
+    tMsg,
+    format,
+    appendSystemMessage,
+    appendPlanUpgradeNotice,
+  ]);
 
   const handleSelectImages = useCallback(
     (incomingFiles: File[]): boolean => {
       if (!chatId || loading || incomingFiles.length === 0) return false;
 
       if (!isAuthenticated) {
-        appendSystemMessage("Inicia sesión para enviar imágenes.");
+        appendSystemMessage(tMsg.loginForImages);
         return false;
       }
 
       if (!plan.canUseImages) {
-        appendPlanUpgradeNotice(
-          `Tu ${plan.planLabel} no incluye análisis de imágenes. Mejora al Plan Mensual para enviar fotos.`
-        );
+        appendPlanUpgradeNotice(format(tMsg.upgradeImagesShort, { plan: localizedPlanName }));
         return false;
       }
 
@@ -448,7 +690,7 @@ export function useChatbot(
       const availableSlots = MAX_PENDING_IMAGES - currentCount;
 
       if (availableSlots <= 0) {
-        appendSystemMessage(`Puedes adjuntar hasta ${MAX_PENDING_IMAGES} imágenes por mensaje.`);
+        appendSystemMessage(format(tMsg.maxImages, { max: MAX_PENDING_IMAGES }));
         return false;
       }
 
@@ -469,19 +711,17 @@ export function useChatbot(
       }
 
       if (hadInvalidType) {
-        appendSystemMessage("Formato no soportado. Usa imágenes JPG, PNG o WEBP.");
+        appendSystemMessage(tMsg.invalidFormat);
       }
       if (hadOversized) {
-        appendSystemMessage("Alguna imagen supera el tamaño máximo permitido de 5 MB.");
+        appendSystemMessage(tMsg.imageTooLarge);
       }
 
       if (validFiles.length === 0) return false;
 
       const accepted = validFiles.slice(0, availableSlots);
       if (validFiles.length > availableSlots) {
-        appendSystemMessage(
-          `Solo puedes adjuntar hasta ${MAX_PENDING_IMAGES} imágenes por mensaje.`
-        );
+        appendSystemMessage(format(tMsg.maxImagesLimit, { max: MAX_PENDING_IMAGES }));
       }
 
       const nextEntries: PendingChatImage[] = accepted.map((file) => ({
@@ -493,7 +733,17 @@ export function useChatbot(
       setPendingImages((prev) => [...prev, ...nextEntries]);
       return true;
     },
-    [chatId, isAuthenticated, loading, plan.canUseImages, plan.planLabel, appendSystemMessage, appendPlanUpgradeNotice]
+    [
+      chatId,
+      isAuthenticated,
+      loading,
+      plan.canUseImages,
+      localizedPlanName,
+      tMsg,
+      format,
+      appendSystemMessage,
+      appendPlanUpgradeNotice,
+    ]
   );
 
   const processRecordedAudio = useCallback(
@@ -506,8 +756,10 @@ export function useChatbot(
         return;
       }
 
+      const currentMsgs = i18nRef.current.chatbot.messages;
+
       if (!result.blob || result.blob.size === 0 || (!result.hadSpeech && !forceSend)) {
-        appendSystemMessage("No se detectó voz. Pulsa el micrófono cuando quieras hablar.");
+        appendSystemMessage(currentMsgs.noVoiceDetected);
         stopVoiceMode();
         return;
       }
@@ -515,7 +767,7 @@ export function useChatbot(
       try {
         setLoading(true);
         setVoicePhase("transcribing");
-        setLoadingStatus("Transcribiendo tu voz...");
+        setLoadingStatus(currentMsgs.transcribingVoice);
 
         const ext = result.blob.type.includes("ogg") ? "ogg" : "webm";
         const file = new File([result.blob], `audio_${Date.now()}.${ext}`, {
@@ -529,7 +781,7 @@ export function useChatbot(
 
         const text = (audioResp.transcript || "").trim();
         if (!text) {
-          appendSystemMessage("No se detectó voz clara. Intenta hablar un poco más cerca.");
+          appendSystemMessage(currentMsgs.noClearVoice);
           setLoading(false);
           setLoadingStatus(null);
           if (voiceModeActiveRef.current && sessionId === voiceSessionRef.current) {
@@ -540,10 +792,10 @@ export function useChatbot(
 
         setMessages((prev) => [...prev, { id: safeUuid(), role: "user", text }]);
         setVoicePhase("thinking");
-        setLoadingStatus("ExplorIA está pensando...");
+        setLoadingStatus(currentMsgs.thinking);
 
         const resp = await sendChatMessage(currentChatId, deviceId, text);
-        const uiMsg = toUiMsg(resp);
+        const uiMsg = toUiMsg(resp, i18nRef.current);
         setMessages((prev) => [
           ...prev,
           uiMsg.role === "model" ? { ...uiMsg, animateTyping: true } : uiMsg,
@@ -573,7 +825,7 @@ export function useChatbot(
       } catch (e: unknown) {
         setLoading(false);
         setLoadingStatus(null);
-        appendSystemMessage(getErrorMessage(e, "No se pudo procesar tu audio."));
+        appendSystemMessage(getErrorMessage(e, i18nRef.current.chatbot.messages.audioError));
         stopVoiceMode();
       }
     },
@@ -602,9 +854,7 @@ export function useChatbot(
           },
         });
       } catch {
-        appendSystemMessage(
-          "No se pudo acceder al micrófono. Verifica los permisos del navegador."
-        );
+        appendSystemMessage(i18nRef.current.chatbot.messages.micPermissionError);
         stopVoiceMode();
       }
     },
@@ -624,19 +874,17 @@ export function useChatbot(
     if (loading) return;
 
     if (!isAuthenticated) {
-      appendSystemMessage("Inicia sesión para usar el modo de voz.");
+      appendSystemMessage(tMsg.loginForVoice);
       return;
     }
 
     if (!plan.canUseVoice) {
-      appendPlanUpgradeNotice(
-        `Tu ${plan.planLabel} solo incluye consultas por texto. Mejora al Plan Semanal o Mensual para activar el modo de voz conversacional.`
-      );
+      appendPlanUpgradeNotice(format(tMsg.upgradeVoice, { plan: localizedPlanName }));
       return;
     }
 
     if (!chatId) {
-      appendSystemMessage("Aún no se inició el chat.");
+      appendSystemMessage(tMsg.chatNotStarted);
       return;
     }
 
@@ -651,7 +899,9 @@ export function useChatbot(
     isAuthenticated,
     loading,
     plan.canUseVoice,
-    plan.planLabel,
+    localizedPlanName,
+    tMsg,
+    format,
     stopVoiceMode,
     stopSpeech,
     startListening,
@@ -712,7 +962,7 @@ export function useChatbot(
   }, [stopVoiceMode]);
 
   const handleSavePreferences = useCallback(async () => {
-    if (!chatId || savingPrefs) return;
+    if (!isAuthenticated || !chatId || savingPrefs) return;
 
     try {
       setSavingPrefs(true);
@@ -731,13 +981,31 @@ export function useChatbot(
       });
 
       setPrefsOpen(false);
-      appendSystemMessage("Preferencias guardadas correctamente.");
+      appendSystemMessage(tMsg.prefsSaved);
     } catch (e: unknown) {
-      appendSystemMessage(getErrorMessage(e, "No se pudo guardar preferencias."));
+      appendSystemMessage(getErrorMessage(e, tMsg.prefsError));
     } finally {
       setSavingPrefs(false);
     }
-  }, [chatId, deviceId, isAuthenticated, prefs, prefsUserMode, savingPrefs, appendSystemMessage]);
+  }, [
+    chatId,
+    deviceId,
+    isAuthenticated,
+    prefs,
+    prefsUserMode,
+    savingPrefs,
+    tMsg.prefsSaved,
+    tMsg.prefsError,
+    appendSystemMessage,
+  ]);
+
+  const renderedMessages = useMemo(
+    () =>
+      messages.map((msg) =>
+        msg.id === "welcome" ? { ...msg, text: i18n.chatbot.welcome.greeting } : msg
+      ),
+    [messages, i18n.chatbot.welcome.greeting]
+  );
 
   const canSendText =
     (Boolean(input.trim()) || pendingImages.length > 0) &&
@@ -753,7 +1021,7 @@ export function useChatbot(
     initializing,
     loading,
     loadingStatus,
-    messages,
+    messages: renderedMessages,
     recording,
     audioLevel,
     speechDetected,
@@ -772,9 +1040,19 @@ export function useChatbot(
     setPrefsUserMode,
     prefs,
     setPrefs,
+    historyOpen,
+    setHistoryOpen,
+    historyLoading,
+    historyError,
+    historyItems,
+    deletingChatId,
     sendText,
     sendAction,
     handleNewChat,
+    handleOpenHistory,
+    handleSelectChat,
+    handleDeleteChat,
+    handleHistorySignIn,
     validateImagePick,
     handleSelectImages,
     removePendingImage,

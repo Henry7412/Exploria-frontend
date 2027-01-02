@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ForgotPasswordModal, LoginModal, RegisterModal, useAuth } from "@/features/auth";
 import { ChatbotWidget } from "@/features/chatbot";
-import { PackagesSection } from "@/features/packages";
-import { PlansSection } from "@/features/plans";
+import { MyRouteDrawer } from "@/features/route-planner";
+import type { LandingPackage } from "@/features/packages/types/packages.types";
+import type { LandingPlan } from "@/features/plans/types/plans.types";
 import { env } from "@/shared/config/env";
 import AssistantShowcaseSection from "./AssistantShowcaseSection";
 import DestinationSection from "./DestinationSection";
@@ -13,9 +14,19 @@ import Footer from "./Footer";
 import GastronomySection from "./GastronomySection";
 import HeroSection from "./HeroSection";
 import Navbar from "./Navbar";
+import PricingSection from "./PricingSection";
+import TripPlannerSection from "./TripPlannerSection";
 import WhatsappWidget from "./WhatsappWidget";
 
-export default function LandingView() {
+type LandingViewProps = {
+  initialPlans?: LandingPlan[];
+  initialPackages?: LandingPackage[];
+};
+
+export default function LandingView({
+  initialPlans,
+  initialPackages,
+}: LandingViewProps) {
   const router = useRouter();
   const { isAdmin } = useAuth();
   const [openRegister, setOpenRegister] = useState(false);
@@ -33,6 +44,24 @@ export default function LandingView() {
       router.replace("/admin");
     }
   }, [isAdmin, router]);
+
+  // Permite abrir el chatbot con una consulta pre-cargada desde /destinos/[slug] o /gastronomia/[slug]
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const promptParam = params.get("prompt")?.trim();
+    if (!promptParam) return;
+
+    queueMicrotask(() => {
+      setPendingPrompt(promptParam);
+      setChatOpen(true);
+    });
+
+    params.delete("prompt");
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState({}, "", nextUrl);
+  }, []);
 
   const handleAskAssistant = useCallback((prompt?: string) => {
     if (prompt && prompt.trim()) {
@@ -55,10 +84,10 @@ export default function LandingView() {
 
       <HeroSection onAskAssistant={handleAskAssistant} />
       <AssistantShowcaseSection onAskAssistant={handleAskAssistant} />
+      <TripPlannerSection onAskAssistant={handleAskAssistant} />
       <DestinationSection onAskAssistant={handleAskAssistant} />
       <GastronomySection onAskAssistant={handleAskAssistant} />
-      <PlansSection />
-      <PackagesSection />
+      <PricingSection initialPlans={initialPlans} initialPackages={initialPackages} />
 
       <ChatbotWidget
         isOpen={chatOpen}
@@ -66,6 +95,12 @@ export default function LandingView() {
         onClose={() => setChatOpen(false)}
         pendingPrompt={pendingPrompt}
         onPromptConsumed={handlePromptConsumed}
+      />
+
+      <MyRouteDrawer
+        onAskAssistant={handleAskAssistant}
+        onOpenLogin={() => setOpenLogin(true)}
+        onOpenRegister={() => setOpenRegister(true)}
       />
 
       <Footer onOpenChat={() => handleAskAssistant()} />
@@ -100,11 +135,13 @@ export default function LandingView() {
         }}
       />
 
-      {!chatOpen && env.whatsappPhone && (
+      {!chatOpen && (
         <WhatsappWidget
-          phoneE164={env.whatsappPhone}
+          phoneE164={env.whatsappPhone || undefined}
           message={env.whatsappText || undefined}
           position="bottom-right"
+          comingSoon
+          onOpenChat={() => handleAskAssistant()}
         />
       )}
     </main>

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useCredits } from "@/features/credits";
+import { useI18n } from "@/shared/i18n";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { formatPricePEN } from "@/shared/lib/format";
 import OrderConfirmationModal, {
@@ -41,6 +42,8 @@ function PackageCard({
   onChoose: (p: UiPackage) => void;
   loading?: boolean;
 }) {
+  const { messages } = useI18n();
+  const t = messages.packages;
   const isHighlight = !!pack.highlight;
 
   const headerColor = isHighlight ? "text-white" : "text-[#151415]";
@@ -70,7 +73,7 @@ function PackageCard({
       {isHighlight && (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#151415] text-white px-3 py-1 text-[11px] font-bold tracking-wide shadow-md whitespace-nowrap">
           <Sparkles className="w-3 h-3 text-[#FE6E3C]" />
-          Mejor valor
+          {t.bestValue}
         </span>
       )}
 
@@ -80,7 +83,7 @@ function PackageCard({
             {pack.label}
           </p>
 
-          <p className={`text-[12px] mt-1 ${subTextColor}`}>Costo</p>
+          <p className={`text-[12px] mt-1 ${subTextColor}`}>{t.costLabel}</p>
 
           <p className={`text-[26px] mt-1 font-extrabold tracking-tight ${headerColor}`}>
             {pack.price}
@@ -121,7 +124,7 @@ function PackageCard({
             ${loading ? "opacity-60 cursor-not-allowed" : ""}
           `}
         >
-          {loading ? "Procesando..." : "Elegir paquete"}
+          {loading ? t.processing : t.choosePackage}
         </button>
       </div>
     </motion.div>
@@ -131,6 +134,9 @@ function PackageCard({
 export default function PackagesSection() {
   const { isAuthenticated } = useAuth();
   const { refreshCredits } = useCredits();
+  const { messages, format } = useI18n();
+  const t = messages.packages;
+
   const [packages, setPackages] = useState<LandingPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
@@ -151,7 +157,7 @@ export default function PackagesSection() {
         setPackages(res?.items ?? []);
       } catch (e: unknown) {
         if (mounted) {
-          setError(getErrorMessage(e, "Error cargando paquetes"));
+          setError(getErrorMessage(e, t.loadError));
         }
       } finally {
         if (mounted) {
@@ -163,31 +169,31 @@ export default function PackagesSection() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [t.loadError]);
 
   const uiPackages: UiPackage[] = useMemo(() => {
     return packages.map((p) => {
       const style = packageStyle(p.name);
-      const price = !p.amount || p.amount === 0 ? "Gratis" : formatPricePEN(p.amount);
+      const price = !p.amount || p.amount === 0 ? t.freePrice : formatPricePEN(p.amount);
 
       return {
         id: p._id,
         label: packageLabel(p.name),
         price,
-        features: packageFeatures(p),
+        features: packageFeatures(p, messages),
         bg: style.bg,
         text: style.text,
         highlight: style.highlight,
         raw: p,
       };
     });
-  }, [packages]);
+  }, [packages, messages, t.freePrice]);
 
   const onChoose = async (pack: UiPackage) => {
     setError(null);
 
     if (!isAuthenticated) {
-      setError("Primero inicia sesión para solicitar un paquete.");
+      setError(t.loginRequired);
       return;
     }
 
@@ -203,13 +209,13 @@ export default function PackagesSection() {
 
       setConfirmedOrder({
         kind: "package",
-        title: `Paquete ${cleanName}`,
+        title: format(t.packageTitlePrefix, { name: cleanName }),
         price: pack.price,
         credits: pack.raw.credits,
       });
       void refreshCredits();
     } catch (e: unknown) {
-      setError(getErrorMessage(e, "No se pudo solicitar el paquete"));
+      setError(getErrorMessage(e, t.requestError));
     } finally {
       setRequestingId(null);
     }
@@ -223,15 +229,12 @@ export default function PackagesSection() {
       <div className="max-w-[1100px] w-full px-4 sm:px-6 lg:px-10">
         <div className="text-center mb-12">
           <p className="text-[#FE6E3C] text-[13px] font-bold uppercase tracking-[0.2em] mb-2">
-            Paquetes de créditos
+            {t.eyebrow}
           </p>
           <h2 className="text-[#151415] text-[28px] sm:text-[34px] font-extrabold leading-[1.2]">
-            Recarga créditos cuando los necesites
+            {t.title}
           </h2>
-          <p className="mt-3 text-[14.5px] text-neutral-600 max-w-xl mx-auto">
-            Sin suscripciones obligatorias: elige el paquete perfecto según la duración de tu
-            estadía.
-          </p>
+          <p className="mt-3 text-[14.5px] text-neutral-600 max-w-xl mx-auto">{t.subtitle}</p>
 
           {error && (
             <div className="mt-4 inline-block rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700">

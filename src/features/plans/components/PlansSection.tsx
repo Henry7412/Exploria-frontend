@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Check, Sparkles } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useCredits } from "@/features/credits";
+import { useI18n } from "@/shared/i18n";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { formatPricePEN } from "@/shared/lib/format";
 import OrderConfirmationModal, {
@@ -43,6 +44,8 @@ function PlanCard({
   isFree?: boolean;
   isAuthenticated?: boolean;
 }) {
+  const { messages } = useI18n();
+  const t = messages.plans;
   const isHighlight = !!plan.highlight;
 
   const headerColor = isHighlight ? "text-white" : "text-[#151415]";
@@ -51,14 +54,14 @@ function PlanCard({
 
   const isDisabled = Boolean(loading || isCurrent || isFree);
   const buttonLabel = loading
-    ? "Procesando..."
+    ? t.processing
     : isCurrent
-      ? "Plan actual"
+      ? t.currentPlanBtn
       : isFree
         ? isAuthenticated
-          ? "Incluido en tu cuenta"
-          : "Incluido al registrarte"
-        : "Elegir plan";
+          ? t.includedAccount
+          : t.includedSignup
+        : t.choosePlan;
 
   return (
     <motion.div
@@ -83,12 +86,12 @@ function PlanCard({
       {isCurrent ? (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1 text-[11px] font-bold tracking-wide shadow-md whitespace-nowrap">
           <Check className="w-3 h-3" />
-          Tu plan actual
+          {t.yourCurrentPlan}
         </span>
       ) : isHighlight ? (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#151415] text-white px-3 py-1 text-[11px] font-bold tracking-wide shadow-md whitespace-nowrap">
           <Sparkles className="w-3 h-3 text-[#FE6E3C]" />
-          Más popular
+          {t.mostPopular}
         </span>
       ) : null}
 
@@ -98,7 +101,7 @@ function PlanCard({
             {plan.label}
           </p>
 
-          <p className={`text-[12px] mt-1 ${subTextColor}`}>Costo</p>
+          <p className={`text-[12px] mt-1 ${subTextColor}`}>{t.costLabel}</p>
 
           <p className={`text-[28px] mt-1 font-extrabold tracking-tight ${headerColor}`}>
             {plan.price}
@@ -152,6 +155,9 @@ function PlanCard({
 export default function PlansSection() {
   const { isAuthenticated } = useAuth();
   const { refreshCredits, plan: currentPlan } = useCredits();
+  const { messages } = useI18n();
+  const t = messages.plans;
+
   const [plans, setPlans] = useState<LandingPlan[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
@@ -169,7 +175,7 @@ export default function PlansSection() {
         setPlans(items);
       } catch (e: unknown) {
         if (mounted) {
-          setError(getErrorMessage(e, "Error cargando planes"));
+          setError(getErrorMessage(e, t.loadError));
         }
       } finally {
         if (mounted) {
@@ -181,31 +187,31 @@ export default function PlansSection() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [t.loadError]);
 
   const uiPlans: UiPlan[] = useMemo(() => {
     return plans.map((p) => {
       const style = planStyle(p.name);
-      const price = !p.amount || p.amount === 0 ? "Gratis" : formatPricePEN(p.amount);
+      const price = !p.amount || p.amount === 0 ? t.freePrice : formatPricePEN(p.amount);
 
       return {
         id: p._id,
-        label: planLabel(p.name),
+        label: planLabel(p.name, messages),
         price,
-        features: planFeatures(p),
+        features: planFeatures(p, messages),
         bg: style.bg,
         text: style.text,
         highlight: style.highlight,
         raw: p,
       };
     });
-  }, [plans]);
+  }, [plans, messages, t.freePrice]);
 
   const onChoose = async (plan: UiPlan) => {
     setError(null);
 
     if (!isAuthenticated) {
-      setError("Primero inicia sesión para solicitar un plan.");
+      setError(t.loginRequired);
       return;
     }
 
@@ -216,14 +222,7 @@ export default function PlansSection() {
         annual: false,
       });
 
-      const readableName =
-        plan.raw.name === "PLAN_FREE"
-          ? "Plan Gratuito"
-          : plan.raw.name === "PLAN_WEEKLY"
-            ? "Plan Semanal"
-            : plan.raw.name === "PLAN_MONTHLY"
-              ? "Plan Mensual"
-              : plan.label;
+      const readableName = planLabel(plan.raw.name, messages);
 
       setConfirmedOrder({
         kind: "plan",
@@ -233,7 +232,7 @@ export default function PlansSection() {
       });
       void refreshCredits();
     } catch (e: unknown) {
-      setError(getErrorMessage(e, "No se pudo solicitar el plan"));
+      setError(getErrorMessage(e, t.requestError));
     } finally {
       setRequestingId(null);
     }
@@ -247,15 +246,12 @@ export default function PlansSection() {
       <div className="max-w-[1100px] w-full px-4 sm:px-6 lg:px-10">
         <div className="text-center mb-12">
           <p className="text-[#FE6E3C] text-[13px] font-bold uppercase tracking-[0.2em] mb-2">
-            Nuestros planes
+            {t.eyebrow}
           </p>
           <h2 className="text-[#151415] text-[28px] sm:text-[34px] font-extrabold leading-[1.2]">
-            Elige el plan ideal para tu viaje
+            {t.title}
           </h2>
-          <p className="mt-3 text-[14.5px] text-neutral-600 max-w-xl mx-auto">
-            Desbloquea consultas por voz, reconocimiento de imágenes y créditos adicionales para
-            sacarle el máximo provecho a ExplorIA.
-          </p>
+          <p className="mt-3 text-[14.5px] text-neutral-600 max-w-xl mx-auto">{t.subtitle}</p>
 
           {error && (
             <div className="mt-4 inline-block rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700">

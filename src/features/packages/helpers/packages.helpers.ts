@@ -1,4 +1,5 @@
 import type { LandingPackage } from "@/features/packages/types/packages.types";
+import { interpolate, type Messages } from "@/shared/i18n";
 
 export function packageStyle(name: string | null): {
   bg: string;
@@ -19,22 +20,15 @@ export function packageLabel(name: string | null): string {
   return String(name ?? "PACKAGE").toUpperCase();
 }
 
-export function packageFeatures(p: LandingPackage): string[] {
+export function packageFeatures(p: LandingPackage, messages: Messages): string[] {
   const key = String(p.name ?? "").toUpperCase();
-  const creditsLine = `${p.credits ?? 0} créditos`;
+  const creditsLine = interpolate(messages.packages.creditsLine, { count: p.credits ?? 0 });
+  const desc = messages.packages.descriptions;
 
-  if (key.includes("BACKPACK")) {
-    return ["Ideal para probar el chatbot y planear tu primera ruta.", creditsLine];
-  }
-  if (key.includes("EXPLOR")) {
-    return ["Perfecto para una escapada corta o explorar distritos turísticos.", creditsLine];
-  }
-  if (key.includes("ADVENT")) {
-    return ["Ideal si planeas varios recorridos y consultas con imágenes.", creditsLine];
-  }
-  if (key.includes("EXPED")) {
-    return ["Para turistas activos que quieren asistencia ilimitada.", creditsLine];
-  }
+  if (key.includes("BACKPACK")) return [desc.BACKPACK, creditsLine];
+  if (key.includes("EXPLOR")) return [desc.EXPLOR, creditsLine];
+  if (key.includes("ADVENT")) return [desc.ADVENT, creditsLine];
+  if (key.includes("EXPED")) return [desc.EXPED, creditsLine];
 
   return [creditsLine];
 }

@@ -1,5 +1,6 @@
 import { httpRequest } from "@/shared/api/httpClient";
 import type {
+  ChatHistoryItem,
   ChatHistoryResponse,
   ChatMemorySyncDto,
   ChatMemorySyncResponse,
@@ -18,11 +19,17 @@ export type ChatSessionSummary = {
   voiceTones?: string[];
 };
 
-export async function getOrCreateChat(deviceId: string): Promise<ChatSessionSummary> {
+export async function getOrCreateChat(
+  deviceId: string,
+  options?: { forceNew?: boolean }
+): Promise<ChatSessionSummary> {
   const { data } = await httpRequest<{ chat: ChatSessionSummary }>("/api/v1/landing/chat", {
     method: "POST",
     auth: true,
-    body: { deviceId },
+    body: {
+      deviceId,
+      ...(options?.forceNew ? { forceNew: true } : {}),
+    },
     errorMessage: "No se pudo iniciar el chat.",
   });
 
@@ -33,17 +40,36 @@ export async function getOrCreateChat(deviceId: string): Promise<ChatSessionSumm
   return data.chat;
 }
 
+export async function listUserChats(): Promise<ChatHistoryItem[]> {
+  const { data } = await httpRequest<{ items: ChatHistoryItem[] }>("/api/v1/landing/chats", {
+    method: "GET",
+    auth: true,
+    errorMessage: "No se pudo cargar el historial de conversaciones.",
+  });
+
+  return data?.items ?? [];
+}
+
+export async function deleteUserChat(chatId: string): Promise<void> {
+  await httpRequest<{ deleted: boolean; chatId: string }>(`/api/v1/landing/chat/${chatId}`, {
+    method: "DELETE",
+    auth: true,
+    errorMessage: "No se pudo eliminar la conversación.",
+  });
+}
+
 export async function getChatMessages(
   chatId: string,
   page = 1,
-  pageSize = 50
+  pageSize = 50,
+  deviceId?: string
 ): Promise<ChatHistoryResponse> {
   const { data } = await httpRequest<ChatHistoryResponse>(
     `/api/v1/landing/chat/${chatId}/messages`,
     {
       method: "GET",
       auth: true,
-      query: { page, pageSize },
+      query: { page, pageSize, ...(deviceId ? { deviceId } : {}) },
       errorMessage: "No se pudo cargar el historial.",
     }
   );

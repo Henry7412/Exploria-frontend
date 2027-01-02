@@ -1,10 +1,12 @@
-const ACCESS_TOKEN_KEY = "accessToken";
-const REFRESH_TOKEN_KEY = "refreshToken";
-const USER_KEY = "user";
+const LEGACY_ACCESS_KEY = "accessToken";
+const LEGACY_REFRESH_KEY = "refreshToken";
+const LEGACY_USER_KEY = "user";
 const DEVICE_ID_KEY = "deviceId";
+const TAB_AUTH_MARKER_KEY = "exploria:tab-auth";
 
-/** Evento emitido cuando la sesión cambia en esta pestaña (login, refresh, logout). */
+/** Evento emitido cuando la sesión en memoria cambia en esta pestaña. */
 export const AUTH_CHANGED_EVENT = "exploria:auth-changed";
+export const AUTH_BROADCAST_CHANNEL = "exploria-auth";
 
 export type StoredUser = {
   username?: string | null;
@@ -12,6 +14,13 @@ export type StoredUser = {
   lastNames?: string;
   role?: "USER" | "ADMIN";
 };
+
+/**
+ * Tokens y datos de sesión viven exclusivamente en memoria RAM (nunca en localStorage)
+ * respaldados por cookies HttpOnly de tipo Session administradas en servidor.
+ */
+let memoryAccessToken: string | null = null;
+let memoryUser: StoredUser | null = null;
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -22,63 +31,83 @@ function notifyAuthChanged(): void {
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
-export function getAccessToken(): string | null {
-  if (!isBrowser()) return null;
-  return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
-}
-
-export function getRefreshToken(): string | null {
-  if (!isBrowser()) return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
-export function setSessionStorage(
-  token: string,
-  user: StoredUser,
-  refreshToken?: string | null
-): void {
+/** Elimina cualquier resto antiguo de tokens en localStorage/sessionStorage. */
+export function purgeLegacyWebStorage(): void {
   if (!isBrowser()) return;
-  localStorage.setItem(ACCESS_TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
-  if (refreshToken) {
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-  } else {
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  try {
+    localStorage.removeItem(LEGACY_ACCESS_KEY);
+    localStorage.removeItem(LEGACY_REFRESH_KEY);
+    localStorage.removeItem(LEGACY_USER_KEY);
+    sessionStorage.removeItem(LEGACY_ACCESS_KEY);
+    sessionStorage.removeItem(LEGACY_REFRESH_KEY);
+    sessionStorage.removeItem(LEGACY_USER_KEY);
+  } catch {
+    // Ignorar en contextos restringidos
   }
+}
+
+export function markTabAuthenticated(): void {
+  if (!isBrowser()) return;
+  try {
+    sessionStorage.setItem(TAB_AUTH_MARKER_KEY, "1");
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+}
+
+export function clearTabAuthenticated(): void {
+  if (!isBrowser()) return;
+  try {
+    sessionStorage.removeItem(TAB_AUTH_MARKER_KEY);
+  } catch {
+    // Ignorar errores de almacenamiento
+  }
+}
+
+export function isTabAuthenticated(): boolean {
+  if (!isBrowser()) return false;
+  try {
+    return sessionStorage.getItem(TAB_AUTH_MARKER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function getAccessToken(): string | null {
+  return memoryAccessToken;
+}
+
+/** El refreshToken vive solo en cookie HttpOnly inaccesible para JavaScript. */
+export function getRefreshToken(): string | null {
+  return null;
+}
+
+export function setSessionStorage(token: string, user: StoredUser): void {
+  memoryAccessToken = token;
+  memoryUser = user;
+  markTabAuthenticated();
+  purgeLegacyWebStorage();
   notifyAuthChanged();
 }
 
-/** Actualiza solo los tokens (renovación silenciosa), conservando el usuario guardado. */
-export function setSessionTokens(token: string, refreshToken?: string | null): void {
-  if (!isBrowser()) return;
-  localStorage.setItem(ACCESS_TOKEN_KEY, token);
-  if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+/** Actualiza solo el access token en RAM tras una renovación silenciosa por cookie HttpOnly. */
+export function setSessionTokens(token: string): void {
+  memoryAccessToken = token;
+  markTabAuthenticated();
   notifyAuthChanged();
 }
 
 export function clearSessionStorage(): void {
-  if (!isBrowser()) return;
-  const hadSession = Boolean(
-    localStorage.getItem(ACCESS_TOKEN_KEY) ||
-      sessionStorage.getItem(ACCESS_TOKEN_KEY) ||
-      localStorage.getItem(REFRESH_TOKEN_KEY) ||
-      localStorage.getItem(USER_KEY)
-  );
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
+  const hadSession = Boolean(memoryAccessToken || memoryUser);
+  memoryAccessToken = null;
+  memoryUser = null;
+  clearTabAuthenticated();
+  purgeLegacyWebStorage();
   if (hadSession) notifyAuthChanged();
 }
 
 export function getStoredUser(): StoredUser | null {
-  if (!isBrowser()) return null;
-  try {
-    const raw = localStorage.getItem(USER_KEY);
-    return raw ? (JSON.parse(raw) as StoredUser) : null;
-  } catch {
-    return null;
-  }
+  return memoryUser;
 }
 
 /** Decodifica el payload del JWT, o null si no es legible. */
@@ -121,11 +150,22 @@ export function isJwtExpired(token: string | null | undefined, skewMs = 30_000):
   return Date.now() + skewMs >= exp;
 }
 
-/** Hay sesión válida si el access token sigue vigente o el refresh token permite renovarlo. */
+/** Hay sesión válida en RAM si existe usuario y access token vigente. */
 export function hasValidSession(): boolean {
-  const access = getAccessToken();
-  const refresh = getRefreshToken();
-  return (Boolean(access) && !isJwtExpired(access, 0)) || (Boolean(refresh) && !isJwtExpired(refresh, 0));
+  return Boolean(memoryAccessToken && memoryUser && !isJwtExpired(memoryAccessToken, 0));
+}
+
+/** Valida rutas de redirección (?next=) para evitar Open Redirects o bucles en /auth. */
+export function sanitizeNextPath(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return null;
+  }
+  if (trimmed.startsWith("/auth/")) {
+    return null;
+  }
+  return trimmed;
 }
 
 export function getOrCreateDeviceId(): string {

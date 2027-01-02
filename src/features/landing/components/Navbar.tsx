@@ -1,21 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Coins, LogOut, Menu, ShieldCheck, Sparkles, X, Zap } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useCredits } from "@/features/credits";
+import { MyRouteNavButton } from "@/features/route-planner";
+import { useI18n } from "@/shared/i18n";
 import BrandLogo from "@/shared/ui/BrandLogo";
+import LanguageSwitcher from "@/shared/ui/LanguageSwitcher";
+import { PRICING_TAB_EVENT } from "./PricingSection";
 
-const sections = [
-  { label: "Inicio", href: "#inicio" },
-  { label: "Asistente IA", href: "#asistente" },
-  { label: "Destinos", href: "#destinos" },
-  { label: "Gastronomía", href: "#gastronomia" },
-  { label: "Planes", href: "#planes" },
-  { label: "Paquetes", href: "#paquetes" },
-];
+const SECTION_HREFS = ["#destinos", "#gastronomia", "#planes", "#paquetes"] as const;
 
 type Props = {
   setOpenRegister: (open: boolean) => void;
@@ -30,27 +27,40 @@ function getInitials(names?: string, lastNames?: string): string {
   return combined || "U";
 }
 
-function getFirstName(names?: string): string {
+function getFirstName(names: string | undefined, fallback: string): string {
   const first = (names ?? "").trim().split(/\s+/)[0];
-  return first || "Usuario";
+  return first || fallback;
 }
 
 export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Props) {
   const { user, isAdmin, logout } = useAuth();
   const { availableCredits, pendingCredits, lastDelta } = useCredits();
+  const { messages, format } = useI18n();
+  const t = messages.nav;
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [activeHref, setActiveHref] = useState("#inicio");
+  const [activeHref, setActiveHref] = useState<string>("");
 
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const sections = useMemo(
+    () => [
+      { label: t.destinations, href: "#destinos" },
+      { label: t.gastronomy, href: "#gastronomia" },
+      { label: t.plans, href: "#planes" },
+      { label: t.packages, href: "#paquetes" },
+    ],
+    [t]
+  );
 
   const creditBadgeTone =
     availableCredits === 0
       ? "border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
       : availableCredits !== null && availableCredits <= 5
         ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-        : "border-neutral-200/90 bg-neutral-100/90 text-[#151415] hover:bg-neutral-200/70";
+        : "border-neutral-200/80 bg-neutral-100/80 text-[#151415] hover:bg-neutral-200/70";
 
   const creditIconTone =
     availableCredits === 0
@@ -61,21 +71,26 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
 
   const creditBadgeTitle =
     pendingCredits > 0
-      ? `${availableCredits ?? 0} créditos disponibles · ${pendingCredits} pendientes de confirmación. Clic para recargar.`
-      : `${availableCredits ?? 0} créditos disponibles. Clic para ver paquetes.`;
+      ? format(t.creditsTooltipPending, {
+          available: availableCredits ?? 0,
+          pending: pendingCredits,
+        })
+      : format(t.creditsTooltip, { available: availableCredits ?? 0 });
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
 
-      const scrollPos = window.scrollY + 180;
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const el = document.querySelector(sections[i].href) as HTMLElement | null;
+      const scrollPos = window.scrollY + 200;
+      let matched = "";
+      for (let i = SECTION_HREFS.length - 1; i >= 0; i--) {
+        const el = document.querySelector(SECTION_HREFS[i]) as HTMLElement | null;
         if (el && el.offsetTop <= scrollPos) {
-          setActiveHref(sections[i].href);
+          matched = SECTION_HREFS[i];
           break;
         }
       }
+      setActiveHref(matched);
     };
 
     onScroll();
@@ -113,35 +128,48 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
   const onNavClick = (href: string) => {
     setMobileOpen(false);
     setUserMenuOpen(false);
-    setActiveHref(href);
+    if (href === "#inicio") {
+      setActiveHref("");
+    } else {
+      setActiveHref(href);
+    }
+    if (href === "#planes" || href === "#paquetes") {
+      window.dispatchEvent(
+        new CustomEvent(PRICING_TAB_EVENT, {
+          detail: href === "#paquetes" ? "packages" : "plans",
+        })
+      );
+      document.querySelector("#planes")?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     const el = document.querySelector(href);
     el?.scrollIntoView({ behavior: "smooth" });
   };
 
   const initials = getInitials(user?.names, user?.lastNames);
-  const firstName = getFirstName(user?.names);
+  const firstName = getFirstName(user?.names, t.userFallback);
   const fullName = `${user?.names ?? ""} ${user?.lastNames ?? ""}`.trim();
 
   return (
     <>
       <nav
-        className={`fixed top-0 left-0 w-full h-[80px] z-[100] flex items-center transition-all duration-300 ${
+        className={`fixed top-0 left-0 w-full h-[76px] z-[110] flex items-center transition-all duration-300 ${
           scrolled
-            ? "bg-white/90 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.08)] border-b border-black/5"
-            : "bg-[#F8F8F8]/95 backdrop-blur-md shadow-[0_2px_8px_rgba(0,0,0,0.06)]"
+            ? "bg-white/92 backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] border-b border-black/5"
+            : "bg-white/90 backdrop-blur-md border-b border-black/[0.04]"
         }`}
       >
-        <div className="w-full max-w-[1440px] mx-auto flex justify-between items-center px-4 sm:px-6 lg:px-10 gap-4">
+        <div className="w-full max-w-[1380px] mx-auto flex justify-between items-center px-4 sm:px-6 lg:px-10 xl:px-12 gap-4 sm:gap-6">
           <button
             type="button"
             className="flex items-center gap-2 cursor-pointer shrink-0"
             onClick={() => onNavClick("#inicio")}
-            aria-label="ExplorIA — Ir al inicio"
+            aria-label={t.logoAria}
           >
             <BrandLogo size="md" />
           </button>
 
-          <ul className="hidden lg:flex items-center gap-7 text-[14px] font-medium text-[#151415] list-none">
+          <ul className="hidden lg:flex items-center gap-8 text-[14px] font-medium text-[#151415] list-none">
             {sections.map((item) => {
               const isActive = activeHref === item.href;
               return (
@@ -152,14 +180,14 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                     className={`relative py-1 transition-colors duration-200 cursor-pointer ${
                       isActive
                         ? "text-[#FE6E3C] font-semibold"
-                        : "text-[#151415]/80 hover:text-[#FE6E3C]"
+                        : "text-[#151415]/75 hover:text-[#151415]"
                     }`}
                   >
                     {item.label}
                     {isActive && (
                       <motion.span
                         layoutId="nav-active-pill"
-                        className="absolute left-0 right-0 -bottom-1 h-[2.5px] rounded-full bg-[#FE6E3C]"
+                        className="absolute left-0 right-0 -bottom-1 h-[2px] rounded-full bg-[#FE6E3C]"
                       />
                     )}
                   </button>
@@ -169,28 +197,23 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
           </ul>
 
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenChat}
-              className="h-[40px] px-4 rounded-full border border-[#FE6E3C]/30 bg-[#FE6E3C]/10 text-[#FE6E3C] text-[13px] font-semibold flex items-center gap-1.5 hover:bg-[#FE6E3C] hover:text-white transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Asistente</span>
-            </button>
+            <MyRouteNavButton onBeforeOpen={() => setUserMenuOpen(false)} />
+
+            <LanguageSwitcher />
+
+            <span aria-hidden="true" className="h-4 w-px bg-neutral-200 mx-0.5" />
 
             {user ? (
-              <div className="flex items-center gap-2.5 pl-1">
+              <div className="flex items-center gap-2">
                 {availableCredits !== null && (
                   <button
                     type="button"
                     onClick={() => onNavClick("#paquetes")}
                     title={creditBadgeTitle}
-                    className={`h-[38px] px-3.5 rounded-full border text-[12.5px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${creditBadgeTone}`}
+                    className={`h-[36px] px-3 rounded-full border text-[12.5px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${creditBadgeTone}`}
                   >
                     <Zap className={`w-3.5 h-3.5 shrink-0 ${creditIconTone}`} />
-                    <span>
-                      {availableCredits} {availableCredits === 1 ? "crédito" : "créditos"}
-                    </span>
+                    <span>{availableCredits}</span>
                     {lastDelta !== null && (
                       <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-bold">
                         {lastDelta}
@@ -205,9 +228,9 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                     onClick={() => setUserMenuOpen((prev) => !prev)}
                     aria-expanded={userMenuOpen}
                     aria-haspopup="menu"
-                    className="h-[40px] pl-1.5 pr-3 rounded-full border border-neutral-200/90 bg-white hover:bg-neutral-50 shadow-[0_2px_8px_rgba(0,0,0,0.04)] flex items-center gap-2 transition cursor-pointer"
+                    className="h-[38px] pl-1.5 pr-3 rounded-full border border-neutral-200/90 bg-white hover:bg-neutral-50 flex items-center gap-2 transition cursor-pointer"
                   >
-                    <span className="h-7 w-7 rounded-full bg-[#151415] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                    <span className="h-6.5 w-6.5 rounded-full bg-[#151415] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                       {initials}
                     </span>
                     <span className="text-[13px] font-semibold text-[#151415] max-w-[110px] truncate">
@@ -257,9 +280,22 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                               className="w-full px-3 py-2 rounded-xl hover:bg-[#FE6E3C]/10 text-[#FE6E3C] flex items-center gap-2 text-[13px] font-semibold transition"
                             >
                               <ShieldCheck className="w-4 h-4 shrink-0" />
-                              <span>Panel Admin</span>
+                              <span>{t.adminPanel}</span>
                             </Link>
                           )}
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setUserMenuOpen(false);
+                              onOpenChat();
+                            }}
+                            className="w-full px-3 py-2 rounded-xl hover:bg-neutral-100 flex items-center gap-2 text-[13px] font-medium text-[#151415] transition cursor-pointer"
+                          >
+                            <Sparkles className="w-4 h-4 text-[#FE6E3C] shrink-0" />
+                            <span>{t.openAssistant}</span>
+                          </button>
 
                           {availableCredits !== null && (
                             <button
@@ -270,7 +306,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                             >
                               <span className="flex items-center gap-2 text-[13px] font-medium text-[#151415]">
                                 <Coins className="w-4 h-4 text-amber-500" />
-                                <span>Recargar créditos</span>
+                                <span>{t.rechargeCredits}</span>
                               </span>
                               <span className="text-[12px] font-semibold text-neutral-600">
                                 {availableCredits}
@@ -280,7 +316,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
 
                           {pendingCredits > 0 && (
                             <p className="px-3 pb-1 text-[11px] text-neutral-500">
-                              {pendingCredits} créditos pendientes de confirmación
+                              {format(t.pendingCredits, { count: pendingCredits })}
                             </p>
                           )}
 
@@ -293,7 +329,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                             className="w-full px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 flex items-center gap-2 text-[13px] font-semibold transition cursor-pointer"
                           >
                             <LogOut className="w-4 h-4" />
-                            <span>Cerrar sesión</span>
+                            <span>{t.logout}</span>
                           </button>
                         </div>
                       </motion.div>
@@ -302,41 +338,36 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                 </div>
               </div>
             ) : (
-              <>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setOpenLogin(true)}
-                  className="h-[40px] px-4 rounded-full text-[13px] font-semibold text-[#151415] hover:bg-black/5 transition cursor-pointer"
+                  className="h-[38px] px-3.5 rounded-full text-[13px] font-semibold text-[#151415]/85 hover:text-[#151415] hover:bg-black/[0.04] transition cursor-pointer"
                 >
-                  Iniciar Sesión
+                  {t.login}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setOpenRegister(true)}
-                  className="h-[40px] px-5 flex items-center justify-center bg-[#FE6E3C] text-white text-[13px] font-semibold rounded-full shadow-[0_6px_18px_rgba(254,110,60,0.3)] hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
+                  className="h-[38px] px-5 flex items-center justify-center bg-[#FE6E3C] text-white text-[13px] font-semibold rounded-full shadow-[0_6px_16px_rgba(254,110,60,0.28)] hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
                 >
-                  Regístrate
+                  {t.register}
                 </button>
-              </>
+              </div>
             )}
           </div>
 
-          <div className="flex lg:hidden items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenChat}
-              className="h-9 px-3 rounded-full bg-[#FE6E3C]/10 text-[#FE6E3C] text-[12px] font-semibold flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Chat IA</span>
-            </button>
+          <div className="flex lg:hidden items-center gap-1.5">
+            <MyRouteNavButton compact onBeforeOpen={() => setMobileOpen(false)} />
+
+            <LanguageSwitcher compact />
 
             <button
               type="button"
-              className="w-10 h-10 rounded-xl hover:bg-black/5 flex items-center justify-center"
+              className="w-9 h-9 rounded-xl hover:bg-black/5 flex items-center justify-center cursor-pointer"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Abrir menú"
+              aria-label={t.openMenu}
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -346,7 +377,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
 
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-[99] lg:hidden">
+          <div className="fixed inset-0 z-[105] lg:hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -359,15 +390,15 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: 0.2 }}
-              className="absolute top-[80px] left-0 right-0 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.12)]"
+              className="absolute top-[76px] left-0 right-0 bg-white shadow-[0_18px_50px_rgba(0,0,0,0.12)]"
             >
-              <div className="px-4 py-4 flex flex-col gap-1.5">
+              <div className="px-4 py-4 flex flex-col gap-1">
                 {sections.map((item) => (
                   <button
                     key={item.href}
                     type="button"
                     onClick={() => onNavClick(item.href)}
-                    className={`text-left py-3 px-3 rounded-xl text-[15px] font-medium transition ${
+                    className={`text-left py-2.5 px-3 rounded-xl text-[15px] font-medium transition ${
                       activeHref === item.href
                         ? "bg-[#FE6E3C]/10 text-[#FE6E3C] font-semibold"
                         : "hover:bg-black/5 text-[#151415]"
@@ -376,6 +407,18 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                     {item.label}
                   </button>
                 ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenChat();
+                  }}
+                  className="text-left py-2.5 px-3 rounded-xl text-[15px] font-semibold text-[#FE6E3C] hover:bg-[#FE6E3C]/10 flex items-center gap-2 transition"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{t.openAssistant}</span>
+                </button>
 
                 <div className="h-[1px] bg-[#E5E7EB] my-2" />
 
@@ -405,7 +448,10 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                           className={`h-[30px] px-2.5 rounded-full border text-[12px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${creditBadgeTone}`}
                         >
                           <Zap className={`w-3 h-3 shrink-0 ${creditIconTone}`} />
-                          <span>{availableCredits} créditos</span>
+                          <span>
+                            {availableCredits}{" "}
+                            {availableCredits === 1 ? t.creditSingular : t.creditPlural}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -416,7 +462,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                         className="mb-2.5 w-full h-[42px] rounded-full border border-[#FE6E3C]/30 bg-[#FE6E3C]/10 text-[#FE6E3C] font-semibold flex items-center justify-center gap-2"
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Panel Admin</span>
+                        <span>{t.adminPanel}</span>
                       </Link>
                     )}
                     <button
@@ -425,11 +471,11 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                       className="w-full h-[42px] rounded-full border border-red-200 bg-red-50/60 text-red-600 font-semibold flex items-center justify-center gap-2"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Cerrar sesión</span>
+                      <span>{t.logout}</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="px-3 pb-5 flex flex-col gap-3">
+                  <div className="px-3 pb-5 flex flex-col gap-2.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -438,7 +484,7 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                       }}
                       className="w-full h-[42px] rounded-full bg-[#FE6E3C] text-white font-semibold"
                     >
-                      Regístrate
+                      {t.register}
                     </button>
                     <button
                       type="button"
@@ -446,9 +492,9 @@ export default function Navbar({ setOpenRegister, setOpenLogin, onOpenChat }: Pr
                         setMobileOpen(false);
                         setOpenLogin(true);
                       }}
-                      className="w-full h-[42px] rounded-full border border-[#FE6E3C] text-[#FE6E3C] font-semibold"
+                      className="w-full h-[42px] rounded-full border border-neutral-300 text-[#151415] font-semibold"
                     >
-                      Iniciar Sesión
+                      {t.login}
                     </button>
                   </div>
                 )}

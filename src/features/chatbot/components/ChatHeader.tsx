@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { Plus, SlidersHorizontal, X, Zap } from "lucide-react";
+import { History, Plus, SlidersHorizontal, X, Zap } from "lucide-react";
 import { useCredits } from "@/features/credits";
 import type { VoicePhase } from "@/features/chatbot/hooks/useChatbot";
+import { getLocalizedPlanName, useI18n } from "@/shared/i18n";
 
 type ChatHeaderProps = {
   loading: boolean;
@@ -12,6 +13,7 @@ type ChatHeaderProps = {
   voicePhase?: VoicePhase;
   hasChatId: boolean;
   onNewChat: () => void;
+  onOpenHistory: () => void;
   onOpenPrefs: () => void;
   onClose: () => void;
 };
@@ -23,10 +25,14 @@ export default function ChatHeader({
   voicePhase = "idle",
   hasChatId,
   onNewChat,
+  onOpenHistory,
   onOpenPrefs,
   onClose,
 }: ChatHeaderProps) {
   const { availableCredits, pendingCredits, costs, plan, lastDelta } = useCredits();
+  const { messages, format } = useI18n();
+  const t = messages.chatbot.header;
+  const localizedPlan = getLocalizedPlanName(plan.planName, messages, plan.planLabel);
 
   const creditTone =
     availableCredits === 0
@@ -43,10 +49,18 @@ export default function ChatHeader({
         : "text-amber-500";
 
   const creditTooltip =
-    `Plan actual: ${plan.planLabel}\n` +
-    `Créditos disponibles: ${availableCredits ?? 0}` +
-    (pendingCredits > 0 ? ` (${pendingCredits} pendientes de pago)` : "") +
-    `\nTarifas: Texto ${costs.CHAT_SIMPLE} · Imagen ${costs.IMAGE_ONLY} · Texto+Imagen ${costs.IMAGE_WITH_TEXT} · Audio ${costs.AUDIO} · Recomendación ${costs.PERSONALIZED_RECOMMENDATIONS}`;
+    format(t.tooltipPlan, { plan: localizedPlan }) +
+    "\n" +
+    format(t.tooltipCredits, { available: availableCredits ?? 0 }) +
+    (pendingCredits > 0 ? format(t.tooltipPending, { pending: pendingCredits }) : "") +
+    "\n" +
+    format(t.tooltipRates, {
+      text: costs.CHAT_SIMPLE,
+      image: costs.IMAGE_ONLY,
+      textImage: costs.IMAGE_WITH_TEXT,
+      audio: costs.AUDIO,
+      rec: costs.PERSONALIZED_RECOMMENDATIONS,
+    });
 
   return (
     <div className="bg-white border-b border-neutral-200/80 px-4 py-3 flex items-center justify-between gap-2">
@@ -79,14 +93,14 @@ export default function ChatHeader({
           </div>
           <p className="text-[11px] text-neutral-500 leading-tight truncate">
             {voicePhase === "listening" || recording
-              ? "Escuchando..."
+              ? t.statusListening
               : voicePhase === "speaking"
-                ? "Hablando..."
+                ? t.statusSpeaking
                 : loading
-                  ? loadingStatus || "Escribiendo respuesta..."
+                  ? loadingStatus || t.statusTyping
                   : availableCredits !== null
-                    ? `${plan.planLabel} · Asistente IA`
-                    : "Asistente turístico IA"}
+                    ? format(t.statusPlanAssistant, { plan: localizedPlan })
+                    : t.statusAssistant}
           </p>
         </div>
       </div>
@@ -94,8 +108,19 @@ export default function ChatHeader({
       <div className="flex items-center gap-1 shrink-0">
         <button
           type="button"
-          aria-label="Nuevo chat"
-          title="Nuevo chat"
+          aria-label={t.history}
+          title={t.history}
+          onClick={onOpenHistory}
+          disabled={loading}
+          className="h-8 w-8 rounded-lg hover:bg-black/5 flex items-center justify-center transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+        >
+          <History className="h-4 w-4 text-black/70" />
+        </button>
+
+        <button
+          type="button"
+          aria-label={t.newChat}
+          title={t.newChat}
           onClick={onNewChat}
           disabled={loading}
           className="h-8 w-8 rounded-lg hover:bg-black/5 flex items-center justify-center transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
@@ -105,8 +130,8 @@ export default function ChatHeader({
 
         <button
           type="button"
-          aria-label="Preferencias"
-          title="Preferencias"
+          aria-label={t.preferences}
+          title={t.preferences}
           onClick={onOpenPrefs}
           disabled={loading || !hasChatId}
           className="h-8 w-8 rounded-lg hover:bg-black/5 flex items-center justify-center transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
@@ -117,8 +142,8 @@ export default function ChatHeader({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar chatbot"
-          title="Cerrar"
+          aria-label={t.closeAria}
+          title={t.close}
           className="h-8 w-8 rounded-lg hover:bg-black/5 flex items-center justify-center transition cursor-pointer ml-0.5"
         >
           <X className="h-4 w-4 text-black/70" />

@@ -5,7 +5,9 @@ import { type DragEvent, useCallback, useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion";
 import { ImagePlus, Sparkles } from "lucide-react";
 import { MAX_PENDING_IMAGES, useChatbot } from "@/features/chatbot/hooks/useChatbot";
+import { useI18n } from "@/shared/i18n";
 import ChatHeader from "./ChatHeader";
+import ChatHistoryDrawer from "./ChatHistoryDrawer";
 import ChatInputBar from "./ChatInputBar";
 import ChatMessageList from "./ChatMessageList";
 import ChatPreferencesModal from "./ChatPreferencesModal";
@@ -21,7 +23,7 @@ type ChatbotWidgetProps = {
 function normalizeImageFile(file: File, index: number): File {
   if (file.name && file.name.trim()) return file;
   const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-  return new File([file], `imagen-pegada-${index + 1}.${ext}`, {
+  return new File([file], `pasted-image-${index + 1}.${ext}`, {
     type: file.type || "image/png",
   });
 }
@@ -37,6 +39,9 @@ export default function ChatbotWidget({
   pendingPrompt,
   onPromptConsumed,
 }: ChatbotWidgetProps) {
+  const { messages, format } = useI18n();
+  const t = messages.chatbot;
+
   const controlled = typeof isOpen === "boolean";
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlled ? isOpen : internalOpen;
@@ -190,7 +195,7 @@ export default function ChatbotWidget({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.85, y: 12 }}
             transition={{ duration: 0.25 }}
-            className="fixed bottom-6 right-4 sm:right-6 z-[9999] flex items-center gap-3"
+            className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[80] flex items-center gap-3"
           >
             <button
               type="button"
@@ -198,7 +203,7 @@ export default function ChatbotWidget({
               className="hidden sm:flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[13px] font-semibold text-[#151415] shadow-[0_10px_30px_rgba(0,0,0,0.14)] border border-black/5 hover:border-[#FE6E3C]/40 hover:-translate-y-0.5 transition cursor-pointer"
             >
               <Sparkles className="h-4 w-4 text-[#FE6E3C]" />
-              <span>Pregúntale a ExplorIA</span>
+              <span>{t.fabLabel}</span>
             </button>
 
             <motion.button
@@ -206,13 +211,13 @@ export default function ChatbotWidget({
               whileHover={{ scale: 1.07 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => setOpen(true)}
-              aria-label="Abrir chatbot"
-              className="relative bg-[#FE6E3C] w-[58px] h-[58px] rounded-full flex items-center justify-center shadow-[0_12px_32px_rgba(254,110,60,0.45)] cursor-pointer border-0 outline-none"
+              aria-label={t.fabAria}
+              className="relative bg-[#FE6E3C] w-[52px] h-[52px] sm:w-[58px] sm:h-[58px] rounded-full flex items-center justify-center shadow-[0_12px_32px_rgba(254,110,60,0.45)] cursor-pointer border-0 outline-none"
             >
               <span className="absolute inset-0 rounded-full bg-[#FE6E3C] animate-ping opacity-25 pointer-events-none" />
               <Image
                 src="/assets/LogoChat/logoChat.png"
-                alt="Chatbot"
+                alt="ExplorIA"
                 width={52}
                 height={52}
                 className="relative object-contain"
@@ -236,15 +241,13 @@ export default function ChatbotWidget({
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="
-              fixed z-[9999] flex flex-col overflow-hidden bg-white
+              fixed z-[80] flex flex-col overflow-hidden bg-white
               border border-black/10
               shadow-[0_24px_70px_rgba(0,0,0,0.18)]
-              w-[calc(100vw-32px)] h-[calc(100vh-110px)]
-              bottom-[88px] right-4
-              sm:w-[450px] sm:h-[680px] sm:bottom-[24px] sm:right-6
+              inset-x-2 top-[84px] bottom-2 w-auto h-auto rounded-[20px]
+              sm:inset-auto sm:w-[450px] sm:h-[680px] sm:max-h-[calc(100dvh-100px)] sm:bottom-[24px] sm:right-6 sm:rounded-[24px]
               lg:w-[480px] lg:h-[720px]
               max-w-[540px]
-              rounded-[24px]
             "
           >
             <ChatHeader
@@ -254,7 +257,11 @@ export default function ChatbotWidget({
               voicePhase={chat.voicePhase}
               hasChatId={Boolean(chat.chatId)}
               onNewChat={() => void chat.handleNewChat()}
-              onOpenPrefs={() => chat.setPrefsOpen(true)}
+              onOpenHistory={chat.handleOpenHistory}
+              onOpenPrefs={() => {
+                chat.setHistoryOpen(false);
+                chat.setPrefsOpen(true);
+              }}
               onClose={() => setOpen(false)}
             />
 
@@ -295,6 +302,21 @@ export default function ChatbotWidget({
               onRemoveImage={chat.removePendingImage}
             />
 
+            <ChatHistoryDrawer
+              open={chat.historyOpen}
+              isAuthenticated={chat.isAuthenticated}
+              loading={chat.historyLoading}
+              error={chat.historyError}
+              items={chat.historyItems}
+              activeChatId={chat.chatId}
+              deletingChatId={chat.deletingChatId}
+              onSelectChat={(id) => void chat.handleSelectChat(id)}
+              onNewChat={() => void chat.handleNewChat()}
+              onDeleteChat={(id) => void chat.handleDeleteChat(id)}
+              onSignIn={chat.handleHistorySignIn}
+              onClose={() => chat.setHistoryOpen(false)}
+            />
+
             <ChatPreferencesModal
               open={chat.prefsOpen}
               saving={chat.savingPrefs}
@@ -305,6 +327,10 @@ export default function ChatbotWidget({
               onChangeUserMode={chat.setPrefsUserMode}
               onChangePrefs={chat.setPrefs}
               onSave={() => void chat.handleSavePreferences()}
+              onSignIn={() => {
+                chat.setPrefsOpen(false);
+                chat.handleHistorySignIn();
+              }}
               onClose={() => chat.setPrefsOpen(false)}
             />
 
@@ -321,11 +347,9 @@ export default function ChatbotWidget({
                     <ImagePlus className="h-6 w-6" />
                   </div>
                   <p className="text-[14px] font-bold text-[#151415]">
-                    Suelta hasta {MAX_PENDING_IMAGES} imágenes aquí
+                    {format(t.dropTitle, { max: MAX_PENDING_IMAGES })}
                   </p>
-                  <p className="mt-1 text-[12px] text-neutral-500">
-                    JPG, PNG o WEBP · Máx. 5 MB por imagen
-                  </p>
+                  <p className="mt-1 text-[12px] text-neutral-500">{t.dropSubtitle}</p>
                 </motion.div>
               )}
             </AnimatePresence>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import type { UiChatMessage } from "@/features/chatbot/types/chat.types";
+import { useI18n } from "@/shared/i18n";
 import ChatMessageBubble from "./ChatMessageBubble";
 import { ChatHistorySkeleton, ChatTypingIndicator } from "./ChatSkeleton";
 
@@ -32,6 +33,7 @@ export default function ChatMessageList({
   onSelectAction,
   onTypingComplete,
 }: ChatMessageListProps) {
+  const { messages: i18n } = useI18n();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const [showScrollDown, setShowScrollDown] = useState(false);
@@ -109,8 +111,8 @@ export default function ChatMessageList({
             exit={{ opacity: 0, y: 8, scale: 0.9 }}
             transition={{ duration: 0.16 }}
             onClick={() => scrollToBottom("smooth")}
-            aria-label="Ir al último mensaje"
-            title="Ir al último mensaje"
+            aria-label={i18n.chatbot.bubble.scrollBottom}
+            title={i18n.chatbot.bubble.scrollBottom}
             className="absolute bottom-3 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full bg-white border border-black/10 shadow-[0_6px_18px_rgba(0,0,0,0.14)] flex items-center justify-center text-[#151415] hover:border-[#FE6E3C]/50 hover:text-[#FE6E3C] transition cursor-pointer"
           >
             <ArrowDown className="h-4 w-4" />

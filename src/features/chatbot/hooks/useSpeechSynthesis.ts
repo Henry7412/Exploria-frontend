@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_LOCALE, LOCALE_META, type Locale } from "@/shared/i18n";
 
 const MAX_CHUNK_LENGTH = 220;
 
@@ -58,22 +59,28 @@ function splitIntoSpeechChunks(text: string): string[] {
   return chunks;
 }
 
-function pickBestSpanishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+const REGION_PRIORITY: Record<Locale, Record<string, number>> = {
+  es: { "es-pe": 40, "es-419": 32, "es-mx": 32, "es-co": 32, "es-us": 26, "es-es": 20 },
+  en: { "en-us": 40, "en-gb": 34, "en-ca": 28, "en-au": 26 },
+  pt: { "pt-br": 40, "pt-pt": 28 },
+  fr: { "fr-fr": 40, "fr-ca": 32, "fr-be": 26, "fr-ch": 26 },
+};
+
+function pickBestVoiceForLocale(
+  voices: SpeechSynthesisVoice[],
+  locale: Locale
+): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
 
-  const spanishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith("es"));
-  if (!spanishVoices.length) return null;
+  const matchingVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(locale));
+  if (!matchingVoices.length) return null;
+
+  const regionWeights = REGION_PRIORITY[locale] ?? {};
 
   const scoreVoice = (voice: SpeechSynthesisVoice): number => {
     const lang = voice.lang.toLowerCase();
     const name = voice.name.toLowerCase();
-    let score = 0;
-
-    if (lang === "es-pe") score += 40;
-    else if (lang === "es-419" || lang === "es-mx" || lang === "es-co") score += 32;
-    else if (lang === "es-us") score += 26;
-    else if (lang === "es-es") score += 20;
-    else score += 10;
+    let score = regionWeights[lang] ?? 12;
 
     if (name.includes("natural") || name.includes("online") || name.includes("neural")) {
       score += 25;
@@ -85,10 +92,10 @@ function pickBestSpanishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVo
     return score;
   };
 
-  return [...spanishVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
+  return [...matchingVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? null;
 }
 
-export function useSpeechSynthesis() {
+export function useSpeechSynthesis(locale: Locale = DEFAULT_LOCALE) {
   const [supported] = useState<boolean>(
     () => typeof window !== "undefined" && "speechSynthesis" in window
   );
@@ -141,7 +148,7 @@ export function useSpeechSynthesis() {
       const voices = voicesRef.current.length
         ? voicesRef.current
         : window.speechSynthesis.getVoices();
-      const preferredVoice = pickBestSpanishVoice(voices);
+      const preferredVoice = pickBestVoiceForLocale(voices, locale);
 
       setSpeaking(true);
       setSpeakingMessageId(messageId ?? null);
@@ -157,7 +164,7 @@ export function useSpeechSynthesis() {
         }
 
         const utterance = new SpeechSynthesisUtterance(chunks[index]);
-        utterance.lang = preferredVoice?.lang || "es-PE";
+        utterance.lang = preferredVoice?.lang || LOCALE_META[locale].bcp47;
         if (preferredVoice) utterance.voice = preferredVoice;
         utterance.rate = 1.03;
         utterance.pitch = 1.0;
@@ -179,7 +186,7 @@ export function useSpeechSynthesis() {
 
       speakChunk(0);
     },
-    [supported]
+    [supported, locale]
   );
 
   return {

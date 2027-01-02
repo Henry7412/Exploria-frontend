@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { env } from "@/shared/config/env";
+import { DEFAULT_LOCALE, MESSAGES } from "@/shared/i18n";
 import AppProviders from "./providers";
 import "./globals.css";
 
@@ -13,10 +15,45 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const defaultMeta = MESSAGES[DEFAULT_LOCALE].meta;
+
 export const metadata: Metadata = {
-  title: "ExplorIA — Tu guía turística inteligente",
-  description:
-    "Descubre destinos, gastronomía, planes y experiencias en Lima con el asistente turístico inteligente de ExplorIA.",
+  metadataBase: new URL(env.siteUrl),
+  title: {
+    default: defaultMeta.title,
+    template: "%s | ExplorIA",
+  },
+  description: defaultMeta.description,
+  keywords: [
+    "Lima",
+    "turismo en Lima",
+    "guía turístico inteligente",
+    "gastronomía peruana",
+    "itinerarios en Lima",
+    "ExplorIA",
+    "Barranco",
+    "Miraflores",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_PE",
+    siteName: "ExplorIA",
+    title: defaultMeta.title,
+    description: defaultMeta.description,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: defaultMeta.title,
+    description: defaultMeta.description,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
@@ -25,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang={DEFAULT_LOCALE}>
       <body
         className={`
           ${geistSans.variable}
@@ -34,7 +71,7 @@ export default function RootLayout({
           scroll-smooth
         `}
       >
-        <AppProviders>{children}</AppProviders>
+        <AppProviders initialLocale={DEFAULT_LOCALE}>{children}</AppProviders>
       </body>
     </html>
   );

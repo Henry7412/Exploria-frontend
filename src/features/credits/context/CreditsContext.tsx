@@ -51,7 +51,10 @@ type CreditsContextValue = {
 const CreditsContext = createContext<CreditsContextValue | null>(null);
 
 export function CreditsProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, token } = useAuth();
+  const { isAuthenticated, token, user } = useAuth();
+  const userKey = isAuthenticated
+    ? `${user?.username ?? ""}|${user?.names ?? ""}|${user?.lastNames ?? ""}`
+    : "";
 
   const [availableCredits, setAvailableCredits] = useState<number | null>(null);
   const [pendingCredits, setPendingCredits] = useState(0);
@@ -106,8 +109,21 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated) {
+      setAvailableCredits(null);
+      setPendingCredits(0);
+      setPlan(DEFAULT_PLAN);
+      setLastDelta(null);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
+    // Limpia inmediatamente cualquier dato de una cuenta previa antes de hidratar la actual.
+    setAvailableCredits(null);
+    setPendingCredits(0);
+    setPlan(DEFAULT_PLAN);
+    setLastDelta(null);
 
     const load = async () => {
       try {
@@ -147,7 +163,7 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, userKey]);
 
   const applyRemainingCredits = useCallback(
     (remainingCredits: number, charged?: number) => {

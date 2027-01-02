@@ -1,9 +1,9 @@
 import { requireApiUrl } from "@/shared/config/env";
+import { getActiveLocale } from "@/shared/i18n";
 import { ApiError } from "@/shared/lib/errors";
 import {
   clearSessionStorage,
   getAccessToken,
-  getRefreshToken,
   isJwtExpired,
   setSessionTokens,
 } from "@/shared/lib/storage";
@@ -36,7 +36,9 @@ function extractMessageField(value: unknown): string | null {
   }
 
   if (Array.isArray(value)) {
-    const first = value.find((item): item is string => typeof item === "string" && item.trim().length > 0);
+    const first = value.find(
+      (item): item is string => typeof item === "string" && item.trim().length > 0
+    );
     if (first) return first.trim();
   }
 
@@ -114,44 +116,40 @@ function buildUrl(
 }
 
 /**
- * Renovación silenciosa "single-flight": si varias peticiones detectan el token
- * vencido a la vez, todas esperan la misma llamada a /auth/refresh.
+ * Renovación silenciosa "single-flight" vía cookie HttpOnly same-origin (/api/auth/refresh):
+ * si varias peticiones detectan el token vencido a la vez, todas esperan la misma renovación.
  */
 let refreshInFlight: Promise<string | null> | null = null;
 
 async function performRefresh(): Promise<string | null> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken || isJwtExpired(refreshToken, 0)) {
-    clearSessionStorage();
-    return null;
-  }
+  if (typeof window === "undefined") return null;
 
   try {
-    const res = await fetch(buildUrl("/api/v1/auth/refresh"), {
+    const res = await fetch("/api/auth/refresh", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
+      credentials: "include",
+      headers: {
+        "Accept-Language": getActiveLocale(),
+      },
     });
 
     const raw: unknown = await res.json().catch(() => null);
     if (!res.ok) {
-      // 401/403: el refresh token fue revocado o rotado -> cerrar sesión.
       if (res.status === 401 || res.status === 403 || res.status === 400) {
         clearSessionStorage();
       }
       return null;
     }
 
-    const { data } = unwrapApiResponse<{ accessToken?: string; refreshToken?: string }>(raw);
+    const { data } = unwrapApiResponse<{ accessToken?: string }>(raw);
     if (!data?.accessToken) {
       clearSessionStorage();
       return null;
     }
 
-    setSessionTokens(data.accessToken, data.refreshToken);
+    setSessionTokens(data.accessToken);
     return data.accessToken;
   } catch {
-    // Error de red: no cerramos sesión, se reintentará en la próxima petición.
     return null;
   }
 }
@@ -165,18 +163,11 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshInFlight;
 }
 
-/** Obtiene un access token vigente, renovándolo si hace falta. */
+/** Obtiene un access token vigente desde RAM, renovándolo vía cookie HttpOnly si venció. */
 async function resolveAccessToken(): Promise<string | null> {
   const token = getAccessToken();
   if (token && !isJwtExpired(token)) return token;
-
-  if (getRefreshToken()) return refreshAccessToken();
-
-  if (token) {
-    // Token antiguo vencido sin refresh token: limpiar la sesión fantasma.
-    clearSessionStorage();
-  }
-  return null;
+  return refreshAccessToken();
 }
 
 export async function httpRequest<T>(
@@ -188,7 +179,10 @@ export async function httpRequest<T>(
   const url = buildUrl(path, query);
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
-  const baseHeaders: Record<string, string> = { ...headers };
+  const baseHeaders: Record<string, string> = {
+    "Accept-Language": getActiveLocale(),
+    ...headers,
+  };
 
   if (!isFormData && body !== undefined && !baseHeaders["Content-Type"]) {
     baseHeaders["Content-Type"] = "application/json";
@@ -208,12 +202,12 @@ export async function httpRequest<T>(
   const token = auth ? await resolveAccessToken() : null;
   let res = await send(token);
 
-  // El backend rechazó el token: intentar renovar una sola vez y reintentar.
-  if (auth && token && res.status === 401) {
+  // El backend rechazó el token: intentar renovar una sola vez vía cookie HttpOnly y reintentar.
+  if (auth && res.status === 401) {
     const renewed = await refreshAccessToken();
     if (renewed) {
       res = await send(renewed);
-    } else if (!getRefreshToken()) {
+    } else {
       clearSessionStorage();
     }
   }

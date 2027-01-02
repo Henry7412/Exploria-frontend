@@ -1,5 +1,10 @@
-import { MetricsDashboard } from "@/features/metrics";
+import { Suspense } from "react";
+import { MetricsDashboard, MetricsDashboardSkeleton } from "@/features/metrics";
 
 export default function AdminHomePage() {
-  return <MetricsDashboard />;
+  return (
+    <Suspense fallback={<MetricsDashboardSkeleton />}>
+      <MetricsDashboard />
+    </Suspense>
+  );
 }

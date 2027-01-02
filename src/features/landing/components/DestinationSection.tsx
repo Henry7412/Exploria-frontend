@@ -1,80 +1,41 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Clock, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, MapPin, Sparkles } from "lucide-react";
+import { getDestinationSlugById } from "@/features/guide/data/guide.catalog";
+import { SaveToRouteButton } from "@/features/route-planner";
+import { useI18n } from "@/shared/i18n";
 
-type DestinationCategory = "Todos" | "Historia" | "Costa y Vistas" | "Museos";
+type DestinationCategoryKey = "all" | "history" | "coast" | "museums";
+type DestinationItemKey = "puente" | "centro" | "huaca" | "larco" | "parque" | "faro";
 
 type Destination = {
+  id: DestinationItemKey;
   title: string;
   subtitle: string;
   district: string;
   duration: string;
-  category: Exclude<DestinationCategory, "Todos">;
+  category: Exclude<DestinationCategoryKey, "all">;
   image: string;
   prompt: string;
 };
 
-const CATEGORIES: DestinationCategory[] = ["Todos", "Historia", "Costa y Vistas", "Museos"];
+const CATEGORY_KEYS: DestinationCategoryKey[] = ["all", "history", "coast", "museums"];
 
-const DESTINATIONS: Destination[] = [
-  {
-    title: "Puente de los Suspiros",
-    subtitle: "Cruza el puente bohemio de madera y descubre el arte urbano de Barranco.",
-    district: "Barranco",
-    duration: "1 – 2 h",
-    category: "Costa y Vistas",
-    image: "/assets/Destinos/puenteDeLosSuspiros.jpg",
-    prompt: "Cuéntame sobre el Puente de los Suspiros en Barranco y qué hacer alrededor",
-  },
-  {
-    title: "Centro Histórico de Lima",
-    subtitle:
-      "Plazas virreinales, balcones históricos y arquitectura declarada Patrimonio Cultural.",
-    district: "Cercado de Lima",
-    duration: "2 – 3 h",
-    category: "Historia",
-    image: "/assets/Destinos/centroDelLima.jpg",
-    prompt: "Dame una guía para recorrer el Centro Histórico de Lima en medio día",
-  },
-  {
-    title: "Huaca Pucllana",
-    subtitle: "Impresionante pirámide ceremonial de adobe de la cultura Lima en pleno Miraflores.",
-    district: "Miraflores",
-    duration: "1.5 h",
-    category: "Historia",
-    image: "/assets/Destinos/Huaca.jpg",
-    prompt: "Horarios, historia y consejos para visitar el Museo de Sitio Huaca Pucllana",
-  },
-  {
-    title: "Museo Larco",
-    subtitle: "Casona virreinal del siglo XVIII rodeada de jardines con arte precolombino único.",
-    district: "Pueblo Libre",
-    duration: "2 h",
-    category: "Museos",
-    image: "/assets/Destinos/museoLarco.jpg",
-    prompt: "¿Qué hace especial al Museo Larco y cómo planear mi visita?",
-  },
-  {
-    title: "Parque del Amor",
-    subtitle: "Mosaicos vibrantes, la escultura El Beso y una de las mejores vistas al Pacífico.",
-    district: "Miraflores",
-    duration: "1 h",
-    category: "Costa y Vistas",
-    image: "/assets/Destinos/parqueDelAmor.jpg",
-    prompt: "¿Cuál es la mejor hora para visitar el Parque del Amor y el Malecón de Miraflores?",
-  },
-  {
-    title: "Faro de la Marina",
-    subtitle: "Ícono costero sobre los acantilados de Miraflores, ideal para caminar al atardecer.",
-    district: "Miraflores",
-    duration: "1 h",
-    category: "Costa y Vistas",
-    image: "/assets/Destinos/faro.jpg",
-    prompt: "Recomiéndame una caminata por el Faro de Miraflores y sus miradores cercanos",
-  },
+const DESTINATION_CONFIG: Array<{
+  id: DestinationItemKey;
+  category: Exclude<DestinationCategoryKey, "all">;
+  image: string;
+}> = [
+  { id: "puente", category: "coast", image: "/assets/Destinos/puenteDeLosSuspiros.jpg" },
+  { id: "centro", category: "history", image: "/assets/Destinos/centroDelLima.jpg" },
+  { id: "huaca", category: "history", image: "/assets/Destinos/Huaca.jpg" },
+  { id: "larco", category: "museums", image: "/assets/Destinos/museoLarco.jpg" },
+  { id: "parque", category: "coast", image: "/assets/Destinos/parqueDelAmor.jpg" },
+  { id: "faro", category: "coast", image: "/assets/Destinos/faro.jpg" },
 ];
 
 type DestinationSectionProps = {
@@ -83,11 +44,17 @@ type DestinationSectionProps = {
 
 function DestinationCard({
   destination,
+  askLabel,
+  askAria,
   onAsk,
 }: {
   destination: Destination;
+  askLabel: string;
+  askAria: string;
   onAsk: (prompt: string) => void;
 }) {
+  const slug = getDestinationSlugById(destination.id);
+
   return (
     <motion.article
       layout
@@ -114,10 +81,26 @@ function DestinationCard({
           {destination.district}
         </span>
 
-        <span className="inline-flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 px-3 py-1 text-[11.5px] font-medium text-white">
-          <Clock className="w-3 h-3 text-white/80" />
-          {destination.duration}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 px-3 py-1 text-[11.5px] font-medium text-white">
+            <Clock className="w-3 h-3 text-white/80" />
+            {destination.duration}
+          </span>
+
+          <SaveToRouteButton
+            variant="card"
+            item={{
+              id: `destination:${slug}`,
+              slug,
+              kind: "destination",
+              title: destination.title,
+              subtitle: destination.subtitle,
+              meta: destination.district,
+              image: destination.image,
+              prompt: destination.prompt,
+            }}
+          />
+        </div>
       </div>
 
       {/* Contenido inferior */}
@@ -133,15 +116,25 @@ function DestinationCard({
             >
               {destination.subtitle}
             </p>
-            <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#FE6E3C]">
-              <Sparkles className="w-3 h-3" />
-              Preguntar a ExplorIA
-            </span>
+            <div className="mt-1.5 flex items-center gap-3">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FE6E3C]">
+                <Sparkles className="w-3 h-3" />
+                {askLabel}
+              </span>
+              <Link
+                href={`/destinos/${slug}`}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 hover:text-[#151415] underline-offset-2 hover:underline"
+              >
+                <BookOpen className="w-3 h-3" />
+                <span>Ver guía</span>
+              </Link>
+            </div>
           </div>
 
           <button
             type="button"
-            aria-label={`Preguntar sobre ${destination.title}`}
+            aria-label={askAria}
             onClick={(e) => {
               e.stopPropagation();
               onAsk(destination.prompt);
@@ -157,53 +150,58 @@ function DestinationCard({
 }
 
 export default function DestinationSection({ onAskAssistant }: DestinationSectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState<DestinationCategory>("Todos");
+  const { messages, format } = useI18n();
+  const t = messages.destinations;
+  const [selectedCategory, setSelectedCategory] = useState<DestinationCategoryKey>("all");
+
+  const destinations = useMemo<Destination[]>(
+    () =>
+      DESTINATION_CONFIG.map((cfg) => ({
+        id: cfg.id,
+        category: cfg.category,
+        image: cfg.image,
+        ...t.items[cfg.id],
+      })),
+    [t]
+  );
 
   const filteredDestinations =
-    selectedCategory === "Todos"
-      ? DESTINATIONS
-      : DESTINATIONS.filter((d) => d.category === selectedCategory);
+    selectedCategory === "all"
+      ? destinations
+      : destinations.filter((d) => d.category === selectedCategory);
 
   return (
     <>
       {/* INTRO */}
       <section
         id="destinos"
-        className="w-full bg-white flex justify-center py-16 sm:py-24 scroll-mt-[80px]"
+        className="w-full bg-white flex justify-center py-14 sm:py-22 scroll-mt-[76px]"
       >
-        <div className="w-full max-w-[1200px] px-4 sm:px-6 lg:px-10">
-          <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+        <div className="w-full max-w-[1380px] px-4 sm:px-6 lg:px-10 xl:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
             <motion.div
               initial={{ opacity: 0, x: -24 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 0.55 }}
-              className="max-w-xl"
+              className="min-w-0 max-w-xl"
             >
               <p className="text-[#FE6E3C] text-[14px] font-bold uppercase mb-2 tracking-[0.2em]">
-                Destinos en Lima
+                {t.eyebrow}
               </p>
               <h2 className="text-[#151415] text-[28px] sm:text-[36px] font-extrabold leading-[1.18] mb-4">
-                Descubre destinos maravillosos dentro de la{" "}
-                <span className="text-[#FE6E3C]">Ciudad de los Reyes</span>
+                {t.titleStart}{" "}
+                <span className="text-[#FE6E3C]">{t.titleHighlight}</span>
               </h2>
-              <p className="text-neutral-600 text-[15px] leading-[1.75]">
-                Desde acantilados frente al Pacífico y barrios bohemios llenos de arte hasta
-                pirámides milenarias y balcones virreinales. Haz clic en cualquier lugar para pedir
-                consejos, horarios y rutas personalizadas a tu asistente.
-              </p>
+              <p className="text-neutral-600 text-[15px] leading-[1.75]">{t.description}</p>
 
               <button
                 type="button"
-                onClick={() =>
-                  onAskAssistant(
-                    "Sugiéreme los mejores lugares turísticos de Lima según la hora del día"
-                  )
-                }
+                onClick={() => onAskAssistant(t.ctaPrompt)}
                 className="mt-6 h-[44px] px-5 rounded-full bg-[#151415] text-white text-[13.5px] font-semibold inline-flex items-center gap-2 hover:bg-[#FE6E3C] transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Armar mi ruta turística con IA</span>
+                <span>{t.ctaBtn}</span>
               </button>
             </motion.div>
 
@@ -212,12 +210,12 @@ export default function DestinationSection({ onAskAssistant }: DestinationSectio
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: 0.55 }}
-              className="relative w-full max-w-[520px] mx-auto h-[270px] sm:h-[340px]"
+              className="relative min-w-0 w-full max-w-[580px] mx-auto h-[260px] sm:h-[360px]"
             >
               <div className="absolute top-0 right-0 rounded-[24px] overflow-hidden shadow-[0_12px_45px_rgba(0,0,0,0.16)] w-[85%] h-[78%]">
                 <Image
                   src="/assets/Destinos/parqueDelAmor.jpg"
-                  alt="Parque del Amor"
+                  alt={t.items.parque.title}
                   fill
                   className="object-cover hover:scale-105 transition-transform duration-700"
                 />
@@ -227,7 +225,7 @@ export default function DestinationSection({ onAskAssistant }: DestinationSectio
                 <div className="relative overflow-hidden rounded-[20px] h-[180px] sm:h-[220px]">
                   <Image
                     src="/assets/Destinos/faro.jpg"
-                    alt="Faro de Miraflores"
+                    alt={t.items.faro.title}
                     fill
                     className="object-cover hover:scale-105 transition-transform duration-700"
                   />
@@ -239,34 +237,34 @@ export default function DestinationSection({ onAskAssistant }: DestinationSectio
       </section>
 
       {/* GRID INTERACTIVO DE DESTINOS */}
-      <section className="w-full bg-white flex justify-center pb-20 sm:pb-24">
-        <div className="w-full max-w-[1200px] px-4 sm:px-6 lg:px-10">
+      <section className="w-full bg-white flex justify-center pb-16 sm:pb-24">
+        <div className="w-full max-w-[1380px] px-4 sm:px-6 lg:px-10 xl:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <p className="text-[#FE6E3C] text-[13px] font-bold uppercase tracking-[0.2em] mb-1.5">
-                Explora por categoría
+                {t.gridEyebrow}
               </p>
               <h3 className="text-[#151415] text-[24px] sm:text-[32px] font-extrabold">
-                Destinos imperdibles de Lima
+                {t.gridTitle}
               </h3>
             </div>
 
             {/* Filtros */}
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((category) => {
-                const isActive = selectedCategory === category;
+              {CATEGORY_KEYS.map((categoryKey) => {
+                const isActive = selectedCategory === categoryKey;
                 return (
                   <button
-                    key={category}
+                    key={categoryKey}
                     type="button"
-                    onClick={() => setSelectedCategory(category)}
+                    onClick={() => setSelectedCategory(categoryKey)}
                     className={`h-[38px] px-4 rounded-full text-[13px] font-semibold transition cursor-pointer ${
                       isActive
                         ? "bg-[#FE6E3C] text-white shadow-[0_6px_18px_rgba(254,110,60,0.3)]"
                         : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200/80"
                     }`}
                   >
-                    {category}
+                    {t.categories[categoryKey]}
                   </button>
                 );
               })}
@@ -277,8 +275,10 @@ export default function DestinationSection({ onAskAssistant }: DestinationSectio
             <AnimatePresence mode="popLayout">
               {filteredDestinations.map((destination) => (
                 <DestinationCard
-                  key={destination.title}
+                  key={destination.id}
                   destination={destination}
+                  askLabel={t.askExplorIA}
+                  askAria={format(t.askAboutAria, { title: destination.title })}
                   onAsk={onAskAssistant}
                 />
               ))}
