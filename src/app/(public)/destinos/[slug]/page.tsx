@@ -46,14 +46,29 @@ export async function generateMetadata({
   return {
     title: `${dest.title} (${dest.district})`,
     description: dest.summary,
+    keywords: dest.seoKeywords,
     alternates: {
       canonical: `/destinos/${dest.slug}`,
     },
     openGraph: {
+      type: "article",
       title: `${dest.title} — Guía de ${dest.district} | ExplorIA`,
       description: dest.subtitle,
       url: `/destinos/${dest.slug}`,
-      images: [{ url: dest.image, alt: dest.title }],
+      images: [
+        {
+          url: dest.image,
+          width: 1200,
+          height: 630,
+          alt: `${dest.title} en ${dest.district}, Lima — guía turística ExplorIA`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${dest.title} (${dest.district}) | ExplorIA`,
+      description: dest.subtitle,
+      images: [dest.image],
     },
   };
 }
@@ -73,23 +88,51 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "TouristAttraction",
-    name: dest.title,
-    description: dest.summary,
-    image: `${env.siteUrl}${dest.image}`,
-    url: `${env.siteUrl}/destinos/${dest.slug}`,
-    isAccessibleForFree: dest.budget.toLowerCase().includes("libre"),
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: dest.district,
-      addressRegion: "Lima",
-      addressCountry: "PE",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: dest.geo.latitude,
-      longitude: dest.geo.longitude,
-    },
+    "@graph": [
+      {
+        "@type": "TouristAttraction",
+        name: dest.title,
+        description: dest.summary,
+        image: `${env.siteUrl}${dest.image}`,
+        url: `${env.siteUrl}/destinos/${dest.slug}`,
+        inLanguage: "es-PE",
+        isAccessibleForFree: dest.budget.toLowerCase().includes("libre"),
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: dest.district,
+          addressRegion: "Lima",
+          addressCountry: "PE",
+        },
+        geo: {
+          "@type": "GeoCoordinates",
+          latitude: dest.geo.latitude,
+          longitude: dest.geo.longitude,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Inicio",
+            item: env.siteUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Destinos",
+            item: `${env.siteUrl}/#destinos`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: dest.title,
+            item: `${env.siteUrl}/destinos/${dest.slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   return (
@@ -107,7 +150,7 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
         <section className="relative rounded-[32px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.12)] min-h-[340px] sm:min-h-[430px] flex items-end">
           <Image
             src={dest.image}
-            alt={dest.title}
+            alt={`${dest.title} en ${dest.district}, Lima — guía turística ExplorIA`}
             fill
             priority
             className="object-cover"

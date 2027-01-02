@@ -40,14 +40,29 @@ export async function generateMetadata({
   return {
     title: `${dish.title} — Gastronomía de Lima`,
     description: dish.summary,
+    keywords: dish.seoKeywords,
     alternates: {
       canonical: `/gastronomia/${dish.slug}`,
     },
     openGraph: {
-      title: `${dish.title} — Guía Gastronómica | ExplorIA`,
+      type: "article",
+      title: `${dish.title} — Guía Gastronómica de Lima | ExplorIA`,
       description: dish.subtitle,
       url: `/gastronomia/${dish.slug}`,
-      images: [{ url: dish.image, alt: dish.title }],
+      images: [
+        {
+          url: dish.image,
+          width: 1200,
+          height: 630,
+          alt: `${dish.title} — gastronomía peruana en Lima | ExplorIA`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${dish.title} — Gastronomía de Lima | ExplorIA`,
+      description: dish.subtitle,
+      images: [dish.image],
     },
   };
 }
@@ -64,12 +79,40 @@ export default async function GastronomyDetailPage({ params }: GastronomyPagePro
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "MenuItem",
-    name: dish.title,
-    description: dish.summary,
-    image: `${env.siteUrl}${dish.image}`,
-    url: `${env.siteUrl}/gastronomia/${dish.slug}`,
-    menuAddOn: dish.bestPairing,
+    "@graph": [
+      {
+        "@type": "MenuItem",
+        name: dish.title,
+        description: dish.summary,
+        image: `${env.siteUrl}${dish.image}`,
+        url: `${env.siteUrl}/gastronomia/${dish.slug}`,
+        inLanguage: "es-PE",
+        menuAddOn: dish.bestPairing,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Inicio",
+            item: env.siteUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Gastronomía",
+            item: `${env.siteUrl}/#gastronomia`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: dish.title,
+            item: `${env.siteUrl}/gastronomia/${dish.slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   return (
@@ -88,7 +131,7 @@ export default async function GastronomyDetailPage({ params }: GastronomyPagePro
         <section className="relative rounded-[32px] overflow-hidden border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.5)] min-h-[340px] sm:min-h-[430px] flex items-end">
           <Image
             src={dish.image}
-            alt={dish.title}
+            alt={`${dish.title} — gastronomía peruana en Lima | ExplorIA`}
             fill
             priority
             className="object-cover"
@@ -126,6 +169,7 @@ export default async function GastronomyDetailPage({ params }: GastronomyPagePro
 
               <Link
                 href={`/?prompt=${encodeURIComponent(dish.prompt)}`}
+                prefetch={false}
                 className="h-[44px] px-6 rounded-full bg-[#FE6E3C] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(254,110,60,0.4)] hover:opacity-95 hover:-translate-y-0.5 transition shrink-0"
               >
                 <Sparkles className="w-4 h-4" />
@@ -207,6 +251,7 @@ export default async function GastronomyDetailPage({ params }: GastronomyPagePro
               <div className="mt-6 pt-5 border-t border-neutral-200">
                 <Link
                   href={`/?prompt=${encodeURIComponent(dish.prompt)}`}
+                  prefetch={false}
                   className="w-full h-[44px] rounded-full bg-[#151415] text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#FE6E3C] transition"
                 >
                   <Sparkles className="w-4 h-4" />

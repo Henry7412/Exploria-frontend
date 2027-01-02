@@ -708,5 +708,34 @@
     "highlight": "En attendant, profitez de toutes les fonctions texte, voix et photo sur notre assistant web.",
     "openWebAssistant": "Utiliser l'assistant web",
     "gotIt": "Compris"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Tout savoir pour visiter Lima avec ExplorIA",
+    "subtitle": "Réponses rapides sur les lieux incontournables, la gastronomie péruvienne et notre guide touristique IA.",
+    "ctaPrompt": "Vous avez une autre question sur votre voyage à Lima ?",
+    "ctaButton": "Demander à ExplorIA",
+    "items": [
+      {
+        "question": "Quels lieux incontournables visiter à Lima en 1 ou 2 jours ?",
+        "answer": "En 1 jour, combinez le Centre Historique de Lima (Plaza Mayor et San Francisco), la promenade de Miraflores (Parque del Amor et Faro La Marina) et le coucher de soleil au Pont des Soupirs à Barranco. En 2 jours, ajoutez la Huaca Pucllana et le Musée Larco."
+      },
+      {
+        "question": "Comment ExplorIA crée-t-il des itinéraires personnalisés à Lima ?",
+        "answer": "Écrivez simplement, parlez en mode vocal ou envoyez une photo d'un lieu ou d'un plat. ExplorIA analyse votre temps, votre quartier et votre style de voyage pour proposer des parcours logiques et enregistrer vos étapes dans Mon Parcours."
+      },
+      {
+        "question": "Où goûter la meilleure gastronomie de Lima comme le ceviche et le lomo saltado ?",
+        "answer": "Lima est la capitale gastronomique d'Amérique du Sud : savourez un ceviche frais le midi à Miraflores, Barranco ou Surquillo, un lomo saltado dans les tavernes de Pueblo Libre et un Pisco Sour dans les bars historiques du Centre."
+      },
+      {
+        "question": "Dans quelles langues puis-je discuter avec le guide touristique IA ?",
+        "answer": "ExplorIA fonctionne à 100 % en 4 langues : espagnol, anglais, portugais et français. L'interface, les recommandations d'itinéraires et la voix conversationnelle s'adaptent automatiquement à la langue choisie."
+      },
+      {
+        "question": "Est-ce gratuit de commencer à utiliser ExplorIA ?",
+        "answer": "Oui. Vous pouvez poser des questions gratuites sans inscription et, en créant votre compte gratuit, vous recevez des crédits de bienvenue pour le chat texte, l'historique des conversations et votre liste Mon Parcours."
+      }
+    ]
   }
 }

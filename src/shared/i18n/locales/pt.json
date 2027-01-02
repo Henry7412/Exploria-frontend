@@ -708,5 +708,34 @@
     "highlight": "Enquanto isso, aproveite todos os recursos de texto, voz e fotos no nosso assistente web.",
     "openWebAssistant": "Usar assistente web",
     "gotIt": "Entendi"
+  },
+  "faq": {
+    "eyebrow": "Perguntas frequentes",
+    "title": "Tudo sobre viajar por Lima com a ExplorIA",
+    "subtitle": "Respostas rápidas sobre destinos imperdíveis, gastronomia peruana e como funciona nosso guia turístico inteligente.",
+    "ctaPrompt": "Tem outra dúvida sobre sua viagem a Lima?",
+    "ctaButton": "Perguntar à ExplorIA",
+    "items": [
+      {
+        "question": "Quais lugares imperdíveis visitar em Lima em 1 ou 2 dias?",
+        "answer": "Em 1 dia você pode combinar o Centro Histórico de Lima (Plaza Mayor e San Francisco), o Malecón de Miraflores (Parque del Amor e Faro La Marina) e o pôr do sol na Ponte dos Suspiros em Barranco. Com 2 dias, inclua a Huaca Pucllana e o Museu Larco em Pueblo Libre."
+      },
+      {
+        "question": "Como a ExplorIA monta roteiros personalizados em Lima?",
+        "answer": "Basta escrever, usar o modo de voz ou enviar uma foto de um lugar ou prato. A ExplorIA analisa seu tempo disponível, região e estilo de viagem para criar rotas lógicas por Miraflores, Barranco e Centro Histórico, além de salvar paradas em Minha Rota."
+      },
+      {
+        "question": "Onde provar a melhor gastronomia de Lima como ceviche e lomo saltado?",
+        "answer": "Lima é a capital gastronômica da América do Sul: aproveite ceviche fresco no almoço em Miraflores, Barranco e Surquillo, lomo saltado em tabernas tradicionais de Pueblo Libre e Pisco Sour em bares históricos do Centro."
+      },
+      {
+        "question": "Em quais idiomas posso conversar com o guia turístico IA?",
+        "answer": "A ExplorIA funciona 100% em 4 idiomas: espanhol, inglês, português e francês. A interface, as recomendações de rotas e a voz conversacional se adaptam automaticamente ao idioma escolhido."
+      },
+      {
+        "question": "É grátis começar a usar a ExplorIA?",
+        "answer": "Sim. Você pode testar perguntas grátis sem cadastro e, ao criar sua conta gratuita, recebe créditos de boas-vindas para conversar por texto, salvar seu histórico e montar sua lista Minha Rota."
+      }
+    ]
   }
 }

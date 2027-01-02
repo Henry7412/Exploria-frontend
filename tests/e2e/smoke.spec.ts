@@ -37,17 +37,26 @@ test.describe("Smoke público de ExplorIA @smoke", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("sitemap.xml y robots.txt responden correctamente @smoke", async ({ request }) => {
+  test("sitemap.xml, robots.txt y manifest.webmanifest responden correctamente @smoke", async ({
+    request,
+  }) => {
     const robotsRes = await request.get("/robots.txt");
     expect(robotsRes.ok()).toBe(true);
     const robotsText = await robotsRes.text();
     expect(robotsText).toContain("Disallow: /admin/");
+    expect(robotsText).toContain("Disallow: /auth/");
 
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.ok()).toBe(true);
     const sitemapXml = await sitemapRes.text();
     expect(sitemapXml).toContain("/destinos/puente-de-los-suspiros");
     expect(sitemapXml).toContain("/gastronomia/ceviche-limeno");
+    expect(sitemapXml).toContain("image:image");
+
+    const manifestRes = await request.get("/manifest.webmanifest");
+    expect(manifestRes.ok()).toBe(true);
+    const manifestJson = (await manifestRes.json()) as { short_name?: string };
+    expect(manifestJson.short_name).toBe("ExplorIA");
   });
 
   test("src/proxy.ts bloquea /admin sin sesión en servidor (307) y envía Security Headers @smoke", async ({
@@ -62,8 +71,10 @@ test.describe("Smoke público de ExplorIA @smoke", () => {
     expect(homeRes.headers()["x-frame-options"]).toBe("DENY");
     expect(homeRes.headers()["x-content-type-options"]).toBe("nosniff");
 
-    // Verificar en navegador que localStorage no guarda tokens
+    // Verificar en navegador que localStorage no guarda tokens y /auth/login tiene noindex
     await page.goto("/auth/login");
+    const robotsMeta = await page.locator('meta[name="robots"]').getAttribute("content");
+    expect(robotsMeta).toContain("noindex");
     const leaked = await page.evaluate(() => ({
       access: localStorage.getItem("accessToken"),
       refresh: localStorage.getItem("refreshToken"),

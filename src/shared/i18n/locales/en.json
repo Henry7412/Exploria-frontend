@@ -708,5 +708,34 @@
     "highlight": "In the meantime, enjoy all text, voice, and photo features right here in our web assistant.",
     "openWebAssistant": "Use web assistant",
     "gotIt": "Got it"
+  },
+  "faq": {
+    "eyebrow": "Frequently asked questions",
+    "title": "Everything about exploring Lima with ExplorIA",
+    "subtitle": "Quick answers about must-see spots, Peruvian gastronomy, and how our AI travel guide works.",
+    "ctaPrompt": "Have another question about your trip to Lima?",
+    "ctaButton": "Ask ExplorIA",
+    "items": [
+      {
+        "question": "What are the must-see places to visit in Lima in 1 or 2 days?",
+        "answer": "In 1 day you can combine the Historic Centre of Lima (Plaza Mayor and San Francisco), the Miraflores boardwalk (Parque del Amor and Faro La Marina), and sunset at Barranco's Bridge of Sighs. With 2 days, add Huaca Pucllana and the Larco Museum in Pueblo Libre."
+      },
+      {
+        "question": "How does ExplorIA build personalized itineraries in Lima?",
+        "answer": "Simply type, use voice mode, or upload a photo of a landmark or dish. ExplorIA analyzes your available time, neighborhood, and travel style to build logical routes across Miraflores, Barranco, and Historic Lima, and lets you save stops in My Route."
+      },
+      {
+        "question": "Where can I try the best Peruvian food like ceviche and lomo saltado in Lima?",
+        "answer": "Lima is South America's culinary capital: enjoy fresh ceviche at lunchtime in Miraflores, Barranco, and Surquillo, classic lomo saltado in traditional Pueblo Libre taverns, and Pisco Sour in historic bars in downtown Lima."
+      },
+      {
+        "question": "Which languages does the AI travel guide support?",
+        "answer": "ExplorIA works 100% in 4 languages: Spanish, English, Portuguese, and French. The interface, travel recommendations, and conversational voice automatically adapt to your chosen language."
+      },
+      {
+        "question": "Is it free to start using ExplorIA?",
+        "answer": "Yes. You can try free questions without signing up, and when you create a free account you receive welcome credits for text chat, saved conversation history, and your personal My Route list."
+      }
+    ]
   }
 }
