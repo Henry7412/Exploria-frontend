@@ -10,6 +10,7 @@ import type { LandingPlan } from "@/features/plans/types/plans.types";
 import { env } from "@/shared/config/env";
 import AssistantShowcaseSection from "./AssistantShowcaseSection";
 import DestinationSection from "./DestinationSection";
+import FaqSection from "./FaqSection";
 import Footer from "./Footer";
 import GastronomySection from "./GastronomySection";
 import HeroSection from "./HeroSection";
@@ -88,6 +89,7 @@ export default function LandingView({
       <DestinationSection onAskAssistant={handleAskAssistant} />
       <GastronomySection onAskAssistant={handleAskAssistant} />
       <PricingSection initialPlans={initialPlans} initialPackages={initialPackages} />
+      <FaqSection onAskAssistant={handleAskAssistant} />
 
       <ChatbotWidget
         isOpen={chatOpen}

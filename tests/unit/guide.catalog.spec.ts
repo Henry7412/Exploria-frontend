@@ -17,6 +17,13 @@ describe("guide.catalog", () => {
     expect(new Set(dishSlugs).size).toBe(dishSlugs.length);
     expect(DESTINATION_GUIDES).toHaveLength(6);
     expect(GASTRONOMY_GUIDES).toHaveLength(4);
+
+    for (const dest of DESTINATION_GUIDES) {
+      expect(dest.seoKeywords.length).toBeGreaterThanOrEqual(4);
+    }
+    for (const dish of GASTRONOMY_GUIDES) {
+      expect(dish.seoKeywords.length).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it("resuelve correctamente destinos por slug e id", () => {

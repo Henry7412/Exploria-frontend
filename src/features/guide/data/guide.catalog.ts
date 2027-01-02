@@ -19,6 +19,7 @@ export type DestinationGuide = {
   prompt: string;
   highlights: string[];
   localTips: string[];
+  seoKeywords: string[];
   geo: {
     latitude: number;
     longitude: number;
@@ -40,6 +41,7 @@ export type GastronomyGuide = {
   prompt: string;
   keyIngredients: string[];
   whereToTryTips: string[];
+  seoKeywords: string[];
 };
 
 export const DESTINATION_GUIDES: DestinationGuide[] = [
@@ -67,6 +69,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "Llega alrededor de las 17:00 para fotografiar la luz dorada antes del anochecer.",
       "Combina la visita con el Museo MATE o el MAC Barranco a menos de 10 minutos a pie.",
       "Los fines de semana suele haber músicos locales en la plazuela Chabuca Granda.",
+    ],
+    seoKeywords: [
+      "Puente de los Suspiros",
+      "Puente de los Suspiros Barranco",
+      "qué hacer en Barranco Lima",
+      "Bajada de Baños Barranco",
+      "turismo en Barranco Perú",
+      "Bridge of Sighs Lima",
     ],
     geo: { latitude: -12.1492, longitude: -77.0226 },
   },
@@ -96,6 +106,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "Usa calzado cómodo: el núcleo histórico se disfruta mejor caminando.",
       "Evita llevar objetos de valor a la vista en avenidas muy concurridas.",
     ],
+    seoKeywords: [
+      "Centro Histórico de Lima",
+      "qué ver en el Centro de Lima",
+      "Plaza Mayor de Lima",
+      "Catacumbas de San Francisco Lima",
+      "recorrido histórico Lima UNESCO",
+      "Historic Centre of Lima",
+    ],
     geo: { latitude: -12.0464, longitude: -77.0428 },
   },
   {
@@ -123,6 +141,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "Verifica si prefieres el turno diurno (más detalle arquitectónico) o nocturno (ambiente único).",
       "Lleva bloqueador solar y gorra si visitas al mediodía: el recorrido es a cielo abierto.",
       "Reserva con anticipación si deseas almorzar o cenar con vista a la pirámide.",
+    ],
+    seoKeywords: [
+      "Huaca Pucllana",
+      "Huaca Pucllana Miraflores",
+      "horarios y entradas Huaca Pucllana",
+      "visita nocturna Huaca Pucllana",
+      "pirámide preinca Lima",
+      "Huaca Pucllana tour Lima",
     ],
     geo: { latitude: -12.1111, longitude: -77.0333 },
   },
@@ -152,6 +178,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "Combina el paseo con una visita a la Antigua Taberna Queirolo en Pueblo Libre.",
       "El traslado desde Miraflores toma entre 20 y 30 minutos en taxi autorizado.",
     ],
+    seoKeywords: [
+      "Museo Larco",
+      "Museo Larco Lima",
+      "Museo Larco Pueblo Libre entradas",
+      "arte precolombino Perú",
+      "mejores museos de Lima",
+      "Larco Museum Lima Peru",
+    ],
     geo: { latitude: -12.0724, longitude: -77.0709 },
   },
   {
@@ -180,6 +214,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "Lleva una casaca ligera: la brisa marina refresca rápido al caer la tarde.",
       "Puedes alquilar bicicleta en el malecón y recorrer todo el borde costero hasta Barranco.",
     ],
+    seoKeywords: [
+      "Parque del Amor",
+      "Parque del Amor Miraflores",
+      "Malecón de Miraflores atardecer",
+      "El Beso Víctor Delfín Lima",
+      "qué hacer en Miraflores Lima",
+      "Parque del Amor Lima Peru",
+    ],
     geo: { latitude: -12.1269, longitude: -77.0372 },
   },
   {
@@ -207,6 +249,14 @@ export const DESTINATION_GUIDES: DestinationGuide[] = [
       "En verano limeño (diciembre a abril) el cielo despejado ofrece las mejores fotos del faro.",
       "Ideal para iniciar una caminata costera hacia el sur pasando por Parque del Amor y Larcomar.",
       "Hay cafés y quioscos cercanos en las calles transversales de Miraflores.",
+    ],
+    seoKeywords: [
+      "Faro La Marina",
+      "Faro La Marina Miraflores",
+      "Malecón Cisneros Miraflores",
+      "parapente Miraflores Lima",
+      "miradores Costa Verde Lima",
+      "Faro de la Marina Lima",
     ],
     geo: { latitude: -12.1235, longitude: -77.0407 },
   },
@@ -239,6 +289,13 @@ export const GASTRONOMY_GUIDES: GastronomyGuide[] = [
       "Pide siempre el nivel de picante a tu gusto: suave, medio o limeño clásico.",
       "Acompáñalo con una leche de tigre de entrada o un chicharrón de calamar para compartir.",
     ],
+    seoKeywords: [
+      "ceviche limeño",
+      "dónde comer el mejor ceviche en Lima",
+      "mejores cevicherías Miraflores y Barranco",
+      "gastronomía peruana Lima",
+      "best ceviche in Lima Peru",
+    ],
   },
   {
     id: "lomo",
@@ -264,6 +321,13 @@ export const GASTRONOMY_GUIDES: GastronomyGuide[] = [
       "Un gran lomo saltado se reconoce por el aroma ligeramente ahumado del wok y verduras firmes.",
       "Prueba las versiones de tabernas históricas en Pueblo Libre y Barranco.",
       "Es una excelente opción para cena cuando las cevicherías ya cerraron.",
+    ],
+    seoKeywords: [
+      "lomo saltado",
+      "dónde comer lomo saltado en Lima",
+      "comida criolla Lima Perú",
+      "platos típicos de Lima",
+      "best lomo saltado Lima Peru",
     ],
   },
   {
@@ -291,6 +355,13 @@ export const GASTRONOMY_GUIDES: GastronomyGuide[] = [
       "También vale la pena probar un Chilcano de Pisco (más ligero y refrescante).",
       "En el Centro Histórico y Barranco hay bares centenarios dedicados al pisco.",
     ],
+    seoKeywords: [
+      "Pisco Sour",
+      "dónde tomar pisco sour en Lima",
+      "bares históricos Centro de Lima y Barranco",
+      "cóctel tradicional peruano",
+      "best pisco sour Lima Peru",
+    ],
   },
   {
     id: "chicha",
@@ -317,6 +388,13 @@ export const GASTRONOMY_GUIDES: GastronomyGuide[] = [
       "Busca lugares donde indiquen chicha morada natural preparada en casa (no de sobre).",
       "Pídela en jarra si vas en grupo: suele rendir mucho mejor que por vaso.",
       "Si te gusta su sabor, prueba también la mazamorra morada como postre típico.",
+    ],
+    seoKeywords: [
+      "chicha morada",
+      "chicha morada peruana",
+      "bebidas tradicionales de Lima",
+      "maíz morado Perú gastronomía",
+      "traditional Peruvian drinks Lima",
     ],
   },
 ];
